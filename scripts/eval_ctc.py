@@ -22,12 +22,12 @@ import torch
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
-from capt_web import recognize  # noqa: E402
-from capt_web.config import FeatureConfig  # noqa: E402
-from capt_web.datasets import read_truth_manifest  # noqa: E402
-from capt_web.evaluate import evaluate, evaluate_many, pool_per_phoneme  # noqa: E402
-from capt_web.features import frame_features  # noqa: E402
-from capt_web.models import PhonemeCTC  # noqa: E402
+from capt_net import recognize  # noqa: E402
+from capt_net.config import FeatureConfig  # noqa: E402
+from capt_net.datasets import read_truth_manifest  # noqa: E402
+from capt_net.evaluate import evaluate, evaluate_many, pool_per_phoneme  # noqa: E402
+from capt_net.features import frame_features  # noqa: E402
+from capt_net.models import PhonemeCTC  # noqa: E402
 
 
 def load_cache_map(cache_dir: str, name: str) -> dict[str, str]:

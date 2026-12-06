@@ -2,7 +2,7 @@
 
 Общий код для скрипта оценки и веб-тренажёра: берёт log-mel, строит признаки,
 считает апостериорные вероятности кадров, выравнивает Витерби и собирает
-:class:`~capt_web.types.Answer`.
+:class:`~capt_net.types.Answer`.
 """
 from __future__ import annotations
 

@@ -23,10 +23,10 @@ import torch
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
-from capt_web import lexicon, recognize  # noqa: E402
-from capt_web.config import FeatureConfig  # noqa: E402
-from capt_web.features import frame_features, load_logmel  # noqa: E402
-from capt_web.models import PhonemeCTC, count_parameters  # noqa: E402
+from capt_net import lexicon, recognize  # noqa: E402
+from capt_net.config import FeatureConfig  # noqa: E402
+from capt_net.features import frame_features, load_logmel  # noqa: E402
+from capt_net.models import PhonemeCTC, count_parameters  # noqa: E402
 
 
 def load_cache_list(cache_dir: str, name: str) -> tuple[FeatureConfig, list[dict]]:

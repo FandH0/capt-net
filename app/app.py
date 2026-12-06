@@ -22,10 +22,10 @@ sys.path.insert(0, os.path.join(REPO, "src"))
 
 import gradio as gr  # noqa: E402
 
-from capt_web import lexicon  # noqa: E402
-from capt_web.features import wave_to_logmel  # noqa: E402
-from capt_web.gop import GopConfig  # noqa: E402
-from capt_web.inference import answer_from_logmel, load_checkpoint  # noqa: E402
+from capt_net import lexicon  # noqa: E402
+from capt_net.features import wave_to_logmel  # noqa: E402
+from capt_net.gop import GopConfig  # noqa: E402
+from capt_net.inference import answer_from_logmel, load_checkpoint  # noqa: E402
 
 EXAMPLE_PHRASES = [
     "sheep",

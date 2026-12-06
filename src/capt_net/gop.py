@@ -100,7 +100,7 @@ def build_answer(
     idx_to_phone: dict[int, str],
     config: GopConfig,
 ) -> Answer:
-    """Собирает :class:`~capt_web.types.Answer` способа 1 по выравниванию."""
+    """Собирает :class:`~capt_net.types.Answer` способа 1 по выравниванию."""
     priors: list[float] | None = None
     if config.variant == "lpr_freq" and config.priors:
         priors = [config.priors.get(idx_to_phone[p], 0.0) for p in phoneme_ids]

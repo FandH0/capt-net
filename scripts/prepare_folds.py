@@ -18,7 +18,7 @@ import sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
-from capt_web.datasets import read_truth_manifest, split_truth_folds, write_truth_manifest  # noqa: E402
+from capt_net.datasets import read_truth_manifest, split_truth_folds, write_truth_manifest  # noqa: E402
 
 
 def main() -> int:

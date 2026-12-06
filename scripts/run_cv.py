@@ -26,12 +26,12 @@ import numpy as np
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
-from capt_web import align, gop, lexicon  # noqa: E402
-from capt_web.datasets import read_truth_manifest  # noqa: E402
-from capt_web.evaluate import evaluate_many  # noqa: E402
-from capt_web.features import frame_features  # noqa: E402
-from capt_web.inference import answer_from_logmel, load_checkpoint, log_posteriors  # noqa: E402
-from capt_web.types import GroundTruth  # noqa: E402
+from capt_net import align, gop, lexicon  # noqa: E402
+from capt_net.datasets import read_truth_manifest  # noqa: E402
+from capt_net.evaluate import evaluate_many  # noqa: E402
+from capt_net.features import frame_features  # noqa: E402
+from capt_net.inference import answer_from_logmel, load_checkpoint, log_posteriors  # noqa: E402
+from capt_net.types import GroundTruth  # noqa: E402
 
 
 def load_cache_map(cache_dir: str, name: str) -> dict[str, str]:

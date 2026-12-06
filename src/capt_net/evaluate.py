@@ -1,7 +1,7 @@
 """Общий модуль оценки (evaluate.py).
 
-Принимает ответы в общем формате (:class:`~capt_web.types.Answer`) и эталонную
-разметку (:class:`~capt_web.types.GroundTruth`), считает precision, recall, F1
+Принимает ответы в общем формате (:class:`~capt_net.types.Answer`) и эталонную
+разметку (:class:`~capt_net.types.GroundTruth`), считает precision, recall, F1
 и точность диагноза: в целом, по фонемам и по родному языку (L1).
 
 Один и тот же модуль используется для обоих способов — это условие честной

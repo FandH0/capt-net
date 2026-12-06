@@ -21,9 +21,9 @@ import numpy as np
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
-from capt_web.config import FeatureConfig  # noqa: E402
-from capt_web.datasets import read_manifest  # noqa: E402
-from capt_web.features import load_wave, log_mel_from_wave, save_logmel  # noqa: E402
+from capt_net.config import FeatureConfig  # noqa: E402
+from capt_net.datasets import read_manifest  # noqa: E402
+from capt_net.features import load_wave, log_mel_from_wave, save_logmel  # noqa: E402
 
 
 def main() -> int:

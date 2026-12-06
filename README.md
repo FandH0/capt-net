@@ -13,7 +13,7 @@
 
 Общий формат ответа: для каждой ожидаемой фонемы — фонема, вердикт
 (ошибка/норма), числовая оценка и диагноз; способ 2 дополнительно возвращает
-список вставок (см. `src/capt_web/types.py`).
+список вставок (см. `src/capt_net/types.py`).
 
 ## Требования
 
@@ -44,7 +44,7 @@ uv run python scripts/selfcheck.py      # 48 проверок чистой ло�
 ```
 capt-net/
   pyproject.toml, uv.lock      # зависимости и точные версии
-  src/capt_web/
+  src/capt_net/
     types.py        # общий формат ответа + разметка ошибок
     config.py       # FeatureConfig (параметры признаков)
     lexicon.py      # ARPABET (39 фонем + SIL) и CMUdict
@@ -76,7 +76,7 @@ capt-net/
    Для LibriSpeech есть готовый генератор:
 
    ```python
-   from capt_web.datasets import iter_librispeech, write_manifest
+   from capt_net.datasets import iter_librispeech, write_manifest
    write_manifest("experiments/manifests/train100.csv",
                   iter_librispeech("data/raw", "train-clean-100"))
    ```
@@ -143,7 +143,7 @@ uv run python scripts/prepare_folds.py \
     --out experiments/truth/folds
 ```
 
-Адаптер из аннотаций L2-ARCTIC — `capt_web.datasets.parse_l2arctic_annotation`
+Адаптер из аннотаций L2-ARCTIC — `capt_net.datasets.parse_l2arctic_annotation`
 (формат в скобках описан в docstring; сверьте с реальным файлом корпуса).
 
 ## Веб-тренажёр

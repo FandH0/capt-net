@@ -14,13 +14,13 @@ import sys
 
 import numpy as np
 
-# Делаем пакет capt_web доступным без установки (src-layout).
+# Делаем пакет capt_net доступным без установки (src-layout).
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
-from capt_web import align, datasets, evaluate, features, gop, lexicon, recognize  # noqa: E402
-from capt_web.config import FeatureConfig  # noqa: E402
-from capt_web.types import Answer, GroundTruth, PhonemeVerdict  # noqa: E402
+from capt_net import align, datasets, evaluate, features, gop, lexicon, recognize  # noqa: E402
+from capt_net.config import FeatureConfig  # noqa: E402
+from capt_net.types import Answer, GroundTruth, PhonemeVerdict  # noqa: E402
 
 _PASSED = 0
 _FAILED = 0
