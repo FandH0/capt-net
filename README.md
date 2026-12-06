@@ -1,57 +1,167 @@
-# Тренажёр английского произношения
+# Тренажёр английского произношения (capt-net)
 
-Учебный проект: находит ошибки в произношении английских звуков и подсказывает, что прозвучало вместо ожидаемого звука.
+Учебный проект: находит ошибки в произношении английских звуков и подсказывает,
+что прозвучало вместо ожидаемого звука.
+
+Реализованы **два способа** решения, оба обучаются с нуля и выдают ответ в
+**общем формате**, поэтому сравниваются одним модулем оценки:
+
+1. **Классификатор кадров + GOP** — кадры → вероятности фонем → выравнивание
+   Витерби → GOP-оценка → порог.
+2. **Распознаватель фонем на CTC** — BiLSTM с CTCLoss распознаёт цепочку
+   фонем, её сравниваем с ожидаемой по расстоянию Левенштейна.
+
+Общий формат ответа: для каждой ожидаемой фонемы — фонема, вердикт
+(ошибка/норма), числовая оценка и диагноз; способ 2 дополнительно возвращает
+список вставок (см. `src/capt_web/types.py`).
 
 ## Требования
 
 - Git
-- Python 3.13. При установке через uv он скачается автоматически.
-- Видеокарта NVIDIA — нужна только для обучения моделей. Без неё всё работает на процессоре, просто медленнее.
+- Python 3.13 (uv скачает его сам)
+- Видеокарта NVIDIA — только для обучения; без неё всё работает на CPU, но медленнее.
 
 ## Установка через uv
 
-1. Установите [uv](https://docs.astral.sh/uv/):
+```bash
+git clone https://github.com/FandH0/capt-net.git
+cd capt-net
+uv sync
+```
 
-   ```powershell
-   # Windows (PowerShell)
-   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+`uv sync` скачает Python 3.13, создаст `.venv` и поставит точные версии из
+`uv.lock`.
+
+Проверка окружения и **самопроверка ядра** (без GPU и данных):
+
+```bash
+uv run python scripts/check_env.py      # torch / CUDA / numpy / librosa
+uv run python scripts/selfcheck.py      # 48 проверок чистой логики на numpy
+```
+
+## Структура репозитория
+
+```
+capt-net/
+  pyproject.toml, uv.lock      # зависимости и точные версии
+  src/capt_web/
+    types.py        # общий формат ответа + разметка ошибок
+    config.py       # FeatureConfig (параметры признаков)
+    lexicon.py      # ARPABET (39 фонем + SIL) и CMUdict
+    features.py     # log-mel/MFCC/Δ/CMVN (чистый numpy) + кеш float16
+    datasets.py     # манифесты, LibriSpeech, фолды по L1, разметка ошибок
+    align.py        # uniform (flat start) + Витерби
+    gop.py          # GOP (3 варианта), диагноз, пороги
+    recognize.py    # CTC: декодирование + Левенштейн -> ответ
+    evaluate.py     # общий модуль оценки (F1/точность диагноза)
+    inference.py    # загрузка чекпойнта + инференс способа 1
+    models/         # mlp.py, bilstm.py, ctc.py
+  scripts/
+    selfcheck.py, check_env.py
+    build_cache.py       # кеширование log-mel
+    train_gop.py, eval_gop.py, run_cv.py     # способ 1
+    train_ctc.py, eval_ctc.py                # способ 2
+    prepare_folds.py     # разбиение разметки на фолды по L1
+  app/app.py         # веб-тренажёр на Gradio
+```
+
+## Подготовка данных
+
+Все пути настраиваются; ниже — примерная схема.
+
+1. Скачайте корпуса на локальный SSD (вне git): LibriSpeech `train-clean-100` и
+   `dev-clean`, CMU ARCTIC (`bdl`, `slt`, `clb`, `rms`), L2-ARCTIC, `cmudict.dict`.
+
+2. Соберите CSV-манифест (столбцы `utt_id,wav_path,text,speaker,l1,phones`).
+   Для LibriSpeech есть готовый генератор:
+
+   ```python
+   from capt_web.datasets import iter_librispeech, write_manifest
+   write_manifest("experiments/manifests/train100.csv",
+                  iter_librispeech("data/raw", "train-clean-100"))
    ```
+
+3. Кешируйте log-mel (в `data/cache/logmel80_v1/`):
 
    ```bash
-   # Linux / macOS
-   curl -LsSf https://astral.sh/uv/install.sh | sh
+   uv run python scripts/build_cache.py \
+       --manifest experiments/manifests/train20h.csv \
+       --out data/cache/logmel80_v1 --name train20h
    ```
-   После установки перезапустите терминал.
 
+## Способ 1: GOP
 
-2. Склонируйте репозиторий и установите зависимости:
+```bash
+# обучение: flat start (iter0 равномерно, iter1–2 реальнировка Витерби)
+uv run python scripts/train_gop.py \
+    --cache data/cache/logmel80_v1 --train train20h --val dev_clean \
+    --cmudict data/raw/cmudict.dict \
+    --hidden 256,256 --context 2 --epochs 3 \
+    --out checkpoints/gop
 
-   ```bash
-   git clone https://github.com/FandH0/capt-net.git
-   cd capt-net
-   uv sync
-   ```
-   `uv sync` сам скачает нужную версию Python, создаст окружение `.venv` и поставит точные версии пакетов из `uv.lock`.
+# оценка на разметке ошибок (первый F1)
+uv run python scripts/eval_gop.py \
+    --checkpoint checkpoints/gop/best.pt \
+    --cache data/cache/logmel80_v1 --name l2arctic \
+    --truth experiments/truth/l2arctic_fold0.csv \
+    --variant lpr --select-threshold \
+    --threshold-truth experiments/truth/folds/fold0_train.csv \
+    --out results/gop_fold0.json
 
+# кросс-валидация по L1 (mean ± std по 6 фолдам)
+uv run python scripts/run_cv.py \
+    --checkpoint checkpoints/gop/best.pt \
+    --cache data/cache/logmel80_v1 --name l2arctic \
+    --folds experiments/truth/folds --variant lpr \
+    --out results/gop_cv.json
+```
 
-3. Проверьте установку:
+## Способ 2: CTC
 
-   ```bash
-   uv run python scripts/check_env.py
-   ```
-   
+```bash
+uv run python scripts/train_ctc.py \
+    --cache data/cache/logmel80_v1 --train train20h --val dev_clean \
+    --cmudict data/raw/cmudict.dict --hidden 256 --layers 2 --epochs 3 \
+    --out checkpoints/ctc
 
-## Что должна показать проверка
- 
+uv run python scripts/eval_ctc.py \
+    --checkpoint checkpoints/ctc/epoch3.pt \
+    --cache data/cache/logmel80_v1 --name l2arctic \
+    --truth experiments/truth/l2arctic_fold0.csv \
+    --out results/ctc_fold0.json
+```
 
-- На компьютере с видеокартой NVIDIA: `видеокарта доступна: True` и название GPU.
-- На компьютере без видеокарты NVIDIA: `видеокарта доступна: False`.
+## Разметка ошибок и фолды
 
+Разметка ошибок — CSV `utt_id,phones,is_error,actual,l1,speaker`:
+`phones` — ожидаемые фонемы через пробел, `is_error` — `0/1` через пробел,
+`actual` — что прозвучало (`.` — неизвестно). Разбиение на фолды по L1:
+
+```bash
+uv run python scripts/prepare_folds.py \
+    --truth experiments/truth/l2arctic.csv \
+    --out experiments/truth/folds
+```
+
+Адаптер из аннотаций L2-ARCTIC — `capt_web.datasets.parse_l2arctic_annotation`
+(формат в скобках описан в docstring; сверьте с реальным файлом корпуса).
+
+## Веб-тренажёр
+
+```bash
+uv run python app/app.py \
+    --checkpoint checkpoints/gop/best.pt \
+    --cmudict data/raw/cmudict.dict
+```
+
+Ученик выбирает фразу, записывает её с микрофона и видит фонемы: зелёные —
+верно, красные — с ошибкой и подсказкой «вместо /X/ прозвучало /Y/».
 
 ## Частые проблемы
 
 | Проблема | Решение |
 |---|---|
-| Команда `uv` не найдена | Перезапустите терминал. Если не помогло, выполните `uv tool update-shell`, запустив uv по полному пути (`%USERPROFILE%\.local\bin\uv.exe` на Windows, `~/.local/bin/uv` на Linux/macOS) |
-| Видеокарта NVIDIA есть, но проверка пишет `False` | Выполните `nvidia-smi`: значение `CUDA Version` должно быть не ниже варианта CUDA в `pyproject.toml`. Если ниже, обновите драйвер NVIDIA |
-| PyCharm не видит пакеты | Settings → Project → Python Interpreter → выберите `.venv` в корне проекта |
+| `uv` не найден | перезапустите терминал; иначе `uv tool update-shell` |
+| CUDA есть, но `check_env.py` пишет `False` | `nvidia-smi`: версия CUDA драйвера должна покрывать CUDA из `pyproject.toml` |
+| PyCharm не видит пакеты | выберите интерпретатор `.venv` в корне проекта |
+| расхождения результатов у участников | один `uv.lock`, один скрипт кеша, фиксированное случайное зерно |

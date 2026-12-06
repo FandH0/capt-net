@@ -151,6 +151,12 @@ def main() -> int:
     check("тест/обучение не пересекаются",
           all(set(f["test"]).isdisjoint(f["train"]) for f in folds))
 
+    truths_fold = [GroundTruth(phonemes=["IY"], is_error=[True], actual=["IH"],
+                               l1=s[:2], speaker=s, utt_id=s) for s in speakers]
+    tf = datasets.split_truth_folds(truths_fold)
+    check("split_truth_folds 6 фолдов", len(tf) == 6, str(len(tf)))
+    check("split_truth_folds 4/20", all(len(f["test"]) == 4 and len(f["train"]) == 20 for f in tf))
+
     print("== truth ==")
     ph, err, act = datasets.parse_l2arctic_annotation("D IH1 [IY1] F ER0")
     check("l2arctic подстановка",

@@ -181,6 +181,27 @@ def write_truth_manifest(path: str, truths: list[GroundTruth]) -> None:
             ])
 
 
+def split_truth_folds(truths: list[GroundTruth]) -> list[dict]:
+    """Разбивает разметку ошибок на фолды по L1 (leave-one-L1-group-out).
+
+    Возвращает список фолдов ``{ "test_l1", "train": [GroundTruth],
+    "test": [GroundTruth] }`` — по одному фолду на группу родных языков.
+    """
+    speakers = sorted({t.speaker for t in truths if t.speaker})
+    l1_of = {t.speaker: t.l1 for t in truths if t.speaker}
+    folds = l1_folds(speakers, l1_of)
+    result: list[dict] = []
+    for f in folds:
+        train_sp = set(f["train"])
+        test_sp = set(f["test"])
+        result.append({
+            "test_l1": f["test_l1"],
+            "train": [t for t in truths if t.speaker in train_sp],
+            "test": [t for t in truths if t.speaker in test_sp],
+        })
+    return result
+
+
 def parse_l2arctic_annotation(line: str) -> tuple[list[str], list[bool], list[str | None]]:
     """Разбирает строку аннотации L2-ARCTIC в ``(phonemes, is_error, actual)``.
 
