@@ -18,7 +18,7 @@ import numpy as np
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
-from capt_web import align, evaluate, features, gop, lexicon  # noqa: E402
+from capt_web import align, datasets, evaluate, features, gop, lexicon  # noqa: E402
 from capt_web.config import FeatureConfig  # noqa: E402
 from capt_web.types import Answer, GroundTruth, PhonemeVerdict  # noqa: E402
 
@@ -139,6 +139,17 @@ def main() -> int:
     print("== select_threshold ==")
     thr, f1 = gop.select_threshold([0.9, 0.95, 0.1, 0.2, 0.8], [False, False, True, True, False])
     check("threshold подобрался", isinstance(thr, float) and f1 == 1.0, f"{thr=} {f1=}")
+
+    print("== datasets ==")
+    l1s = ["ar", "es", "hi", "ko", "zh", "ru"]
+    speakers = [f"{l1}{i}" for l1 in l1s for i in range(4)]
+    l1_of = {s: s[:2] for s in speakers}
+    folds = datasets.l1_folds(speakers, l1_of)
+    check("6 фолдов по L1", len(folds) == 6, str(len(folds)))
+    check("в каждом фолде 4 тестовых", all(len(f["test"]) == 4 for f in folds))
+    check("в каждом фолде 20 обучающих", all(len(f["train"]) == 20 for f in folds))
+    check("тест/обучение не пересекаются",
+          all(set(f["test"]).isdisjoint(f["train"]) for f in folds))
 
     print(f"\nИтог: {_PASSED} ok, {_FAILED} fail")
     return 1 if _FAILED else 0
