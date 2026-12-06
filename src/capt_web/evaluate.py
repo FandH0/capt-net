@@ -94,3 +94,23 @@ def evaluate_many(pairs: list[tuple[Answer, GroundTruth]]) -> dict:
         "overall": pool([r for v in by_l1.values() for r in v]),
         "per_l1": {l1: pool(rs) for l1, rs in by_l1.items()},
     }
+
+
+def pool_per_phoneme(results: list[dict]) -> dict:
+    """Агрегирует ``per_phoneme`` из нескольких :func:`evaluate` по фонемам."""
+    acc: dict[str, dict[str, int]] = defaultdict(lambda: {"tp": 0, "fp": 0, "fn": 0, "diag_correct": 0, "diag_total": 0})
+    for r in results:
+        for ph, v in r["per_phoneme"].items():
+            for k in v:
+                acc[ph][k] += v[k]
+    out: dict[str, dict] = {}
+    for ph, v in acc.items():
+        prec = v["tp"] / (v["tp"] + v["fp"]) if v["tp"] + v["fp"] else 0.0
+        rec = v["tp"] / (v["tp"] + v["fn"]) if v["tp"] + v["fn"] else 0.0
+        f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
+        diag = v["diag_correct"] / v["diag_total"] if v["diag_total"] else 0.0
+        out[ph] = {
+            "tp": v["tp"], "fp": v["fp"], "fn": v["fn"],
+            "precision": prec, "recall": rec, "f1": f1, "diagnosis_accuracy": diag,
+        }
+    return out

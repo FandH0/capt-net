@@ -15,6 +15,7 @@ import os
 from dataclasses import dataclass, field
 
 from .lexicon import sentence_to_phones
+from .types import GroundTruth
 
 
 @dataclass
@@ -132,3 +133,91 @@ def l1_folds(speakers: list[str], l1_of: dict[str, str]) -> list[dict]:
         train = sorted(s for g, ss in groups.items() if g != held_out for s in ss)
         folds.append({"test_l1": held_out, "train": train, "test": test})
     return folds
+
+
+# --------------------------------------------------------------------------- #
+# Разметка ошибок (GroundTruth)
+# --------------------------------------------------------------------------- #
+TRUTH_COLUMNS = ["utt_id", "phones", "is_error", "actual", "l1", "speaker"]
+
+
+def read_truth_manifest(path: str) -> list[GroundTruth]:
+    """Читает разметку ошибок из CSV.
+
+    Столбцы: ``utt_id``, ``phones`` (ожидаемые фонемы через пробел),
+    ``is_error`` (``0/1`` через пробел), ``actual`` (фонемы через пробел,
+    ``.`` — неизвестно), ``l1``, ``speaker``.
+    """
+    truths: list[GroundTruth] = []
+    with open(path, encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            phones = row["phones"].split()
+            is_error = [x == "1" for x in row["is_error"].split()]
+            actual = [None if x == "." else x for x in row["actual"].split()]
+            truths.append(GroundTruth(
+                phonemes=phones,
+                is_error=is_error,
+                actual=actual,
+                l1=row.get("l1", "unknown"),
+                speaker=row.get("speaker", ""),
+                utt_id=row.get("utt_id", ""),
+            ))
+    return truths
+
+
+def write_truth_manifest(path: str, truths: list[GroundTruth]) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(TRUTH_COLUMNS)
+        for t in truths:
+            writer.writerow([
+                t.utt_id,
+                " ".join(t.phonemes),
+                " ".join("1" if e else "0" for e in t.is_error),
+                " ".join("." if a is None else a for a in t.actual),
+                t.l1,
+                t.speaker,
+            ])
+
+
+def parse_l2arctic_annotation(line: str) -> tuple[list[str], list[bool], list[str | None]]:
+    """Разбирает строку аннотации L2-ARCTIC в ``(phonemes, is_error, actual)``.
+
+    Принятое соглашение (ПРОВЕРЬТЕ на реальном файле корпуса): токены — это
+    ARPABET-фонемы (с ударением), а подстановка записана как ``[факт]`` сразу
+    после целевой фонемы. Например, ``"D IH1 [IY1] F"`` означает: вместо
+    ``IH1`` прозвучало ``IY1``. Ударение снимается, а токен в скобках не
+    попадает в ожидаемую цепочку.
+
+    Возвращает ожидаемые фонемы без ударения, флаги ошибок и фактические
+    фонемы (``None`` там, где ошибки нет или подстановка неизвестна).
+    """
+    from .lexicon import strip_stress
+
+    tokens = line.split()
+    phonemes: list[str] = []
+    is_error: list[bool] = []
+    actual: list[str | None] = []
+
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i]
+        if tok.startswith("[") and tok.endswith("]"):
+            # скобочный токен сам по себе — пропускаем как часть предыдущего
+            i += 1
+            continue
+        phone = strip_stress(tok)
+        # следующий токен в скобках — фактическая реализация (подстановка)
+        if i + 1 < len(tokens) and tokens[i + 1].startswith("[") and tokens[i + 1].endswith("]"):
+            realized = strip_stress(tokens[i + 1][1:-1])
+            phonemes.append(phone)
+            is_error.append(True)
+            actual.append(realized)
+            i += 2
+        else:
+            phonemes.append(phone)
+            is_error.append(False)
+            actual.append(None)
+            i += 1
+    return phonemes, is_error, actual

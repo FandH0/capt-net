@@ -151,6 +151,32 @@ def main() -> int:
     check("тест/обучение не пересекаются",
           all(set(f["test"]).isdisjoint(f["train"]) for f in folds))
 
+    print("== truth ==")
+    ph, err, act = datasets.parse_l2arctic_annotation("D IH1 [IY1] F ER0")
+    check("l2arctic подстановка",
+          ph == ["D", "IH", "F", "ER"] and err == [False, True, False, False]
+          and act == [None, "IY", None, None], f"{ph=} {err=} {act=}")
+
+    gt = GroundTruth(phonemes=["IY", "T"], is_error=[True, False], actual=["IH", None],
+                     l1="ru", speaker="s1", utt_id="u1")
+    pth = os.path.join(REPO, "_tmp_truth.csv")
+    try:
+        datasets.write_truth_manifest(pth, [gt])
+        back = datasets.read_truth_manifest(pth)
+    finally:
+        if os.path.exists(pth):
+            os.remove(pth)
+    check("truth manifest round-trip",
+          back[0].utt_id == "u1" and back[0].is_error == [True, False]
+          and back[0].actual == ["IH", None], str(back[0]))
+
+    pp = evaluate.pool_per_phoneme([
+        {"per_phoneme": {"IH": {"tp": 1, "fp": 0, "fn": 0, "diag_correct": 1, "diag_total": 1}}},
+        {"per_phoneme": {"IH": {"tp": 1, "fp": 0, "fn": 1, "diag_correct": 0, "diag_total": 1}}},
+    ])
+    check("pool_per_phoneme",
+          pp["IH"]["tp"] == 2 and pp["IH"]["fn"] == 1 and abs(pp["IH"]["recall"] - 2 / 3) < 1e-9, str(pp))
+
     print(f"\nИтог: {_PASSED} ok, {_FAILED} fail")
     return 1 if _FAILED else 0
 

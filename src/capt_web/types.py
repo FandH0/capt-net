@@ -71,6 +71,9 @@ class GroundTruth:
     speaker: str = ""
     """Идентификатор диктора."""
 
+    utt_id: str = ""
+    """Идентификатор высказывания (для сопоставления с кешем признаков)."""
+
     def __post_init__(self) -> None:
         n = len(self.phonemes)
         if len(self.is_error) != n:
