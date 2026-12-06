@@ -18,7 +18,7 @@ import numpy as np
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
-from capt_web import align, datasets, evaluate, features, gop, lexicon  # noqa: E402
+from capt_web import align, datasets, evaluate, features, gop, lexicon, recognize  # noqa: E402
 from capt_web.config import FeatureConfig  # noqa: E402
 from capt_web.types import Answer, GroundTruth, PhonemeVerdict  # noqa: E402
 
@@ -176,6 +176,34 @@ def main() -> int:
     ])
     check("pool_per_phoneme",
           pp["IH"]["tp"] == 2 and pp["IH"]["fn"] == 1 and abs(pp["IH"]["recall"] - 2 / 3) < 1e-9, str(pp))
+
+    print("== recognize (CTC) ==")
+    def onehot_log(idx_list: list[int], c: int) -> np.ndarray:
+        lp = np.full((len(idx_list), c), -10.0, dtype=np.float32)
+        for t, i in enumerate(idx_list):
+            lp[t, i] = 0.0
+        return lp
+
+    aa, b, blank = recognize.CTC_IDX["AA"], recognize.CTC_IDX["B"], recognize.BLANK_IDX
+    lp = onehot_log([aa, aa, blank, aa, b, b], recognize.NUM_CTC_CLASSES)
+    dec = recognize.greedy_decode(lp)
+    check("greedy_decode", dec == ["AA", "AA", "B"], str(dec))
+
+    ops = recognize.levenshtein_align(["IY", "T"], ["IH", "T"])
+    check("levenshtein sub+match", [o[0] for o in ops] == ["sub", "match"], str(ops))
+    ins_ops = recognize.levenshtein_align(["IY"], ["IY", "S"])
+    check("levenshtein ins", [o[0] for o in ins_ops] == ["match", "ins"], str(ins_ops))
+    del_ops = recognize.levenshtein_align(["IY", "T"], ["IY"])
+    check("levenshtein del", [o[0] for o in del_ops] == ["match", "del"], str(del_ops))
+
+    ans_ctc = recognize.build_answer_from_chains(["IY", "T", "S"], ["IH", "T"])
+    check("ctc sub+del",
+          ans_ctc.verdicts[0].is_error and ans_ctc.verdicts[0].predicted_phone == "IH"
+          and not ans_ctc.verdicts[1].is_error and ans_ctc.verdicts[2].is_error
+          and len(ans_ctc.insertions) == 0, str(ans_ctc))
+    ans_ins = recognize.build_answer_from_chains(["IY"], ["IY", "S"])
+    check("ctc insertions", ans_ins.insertions == ["S"] and not ans_ins.verdicts[0].is_error,
+          str(ans_ins.insertions))
 
     print(f"\nИтог: {_PASSED} ok, {_FAILED} fail")
     return 1 if _FAILED else 0
