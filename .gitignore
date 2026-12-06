@@ -18,6 +18,7 @@ dist/
 # ---------- Окружение (uv) ----------
 .venv/
 .env
+.uv-cache/
 
 # ---------- Jupyter ----------
 .ipynb_checkpoints/

@@ -159,6 +159,26 @@ def load_wave(path: str, sample_rate: int = 16000) -> np.ndarray:
     return np.asarray(wave, dtype=np.float32)
 
 
+def resample_mono(wave: np.ndarray, orig_sr: int, target_sr: int = 16000) -> np.ndarray:
+    """Приводит массив (например, из микрофона) к ``target_sr`` моно float32."""
+    try:
+        import librosa  # type: ignore
+    except ImportError as exc:  # pragma: no cover
+        raise RuntimeError("для ресэмплинга нужен librosa — выполните `uv sync`") from exc
+    wave = np.asarray(wave, dtype=np.float32)
+    if wave.ndim > 1:
+        wave = wave.mean(axis=1)
+    if orig_sr != target_sr:
+        wave = librosa.resample(wave, orig_sr=orig_sr, target_sr=target_sr)
+    return np.asarray(wave, dtype=np.float32)
+
+
+def wave_to_logmel(wave: np.ndarray, orig_sr: int, cfg: FeatureConfig) -> np.ndarray:
+    """Микрофонный сигнал → log-mel (ресэмпл в 16 кГц + признаки)."""
+    wave = resample_mono(wave, orig_sr, cfg.sample_rate)
+    return log_mel_from_wave(wave, cfg)
+
+
 # --------------------------------------------------------------------------- #
 # Кеш log-mel
 # --------------------------------------------------------------------------- #
