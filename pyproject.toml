@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [project.scripts]
-capt-net = "capt_net:main"
+capt-net = "capt_web.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]

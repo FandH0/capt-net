@@ -1,0 +1,148 @@
+"""Самопроверка ядра способа 1 (GOP) на чистом numpy, без GPU и данных.
+
+Запуск::
+
+    python scripts/selfcheck.py
+
+Проверяет: признаки (mel/MFCC/Δ/CMVN), выравнивание (uniform + Витерби),
+GOP-оценку и диагноз, а также общий модуль оценки на синтетических данных.
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+import numpy as np
+
+# Делаем пакет capt_web доступным без установки (src-layout).
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(REPO, "src"))
+
+from capt_web import align, evaluate, features, gop, lexicon  # noqa: E402
+from capt_web.config import FeatureConfig  # noqa: E402
+from capt_web.types import Answer, GroundTruth, PhonemeVerdict  # noqa: E402
+
+_PASSED = 0
+_FAILED = 0
+
+
+def check(name: str, cond: bool, detail: str = "") -> None:
+    global _PASSED, _FAILED
+    if cond:
+        _PASSED += 1
+        print(f"  ok  {name}")
+    else:
+        _FAILED += 1
+        print(f"FAIL  {name}  {detail}")
+
+
+def approx(a, b, tol=1e-5) -> bool:
+    return bool(np.allclose(a, b, atol=tol, rtol=tol))
+
+
+def make_log_post(frame_classes: list[int], k: int, conf: float = 0.95) -> np.ndarray:
+    """Лог-апостериорные вероятности по разметке кадров (с «уверенностью»)."""
+    t = len(frame_classes)
+    p = np.full((t, k), (1.0 - conf) / (k - 1), dtype=np.float32)
+    for i, c in enumerate(frame_classes):
+        p[i, c] = conf
+    return np.log(p)
+
+
+def main() -> int:
+    cfg = FeatureConfig()
+    k = len(lexicon.ALL_PHONES)
+
+    print("== lexicon ==")
+    check("PHONEMES = 39", len(lexicon.PHONEMES) == 39)
+    check("SIL первым", lexicon.ALL_PHONES[0] == "SIL")
+    check("strip_stress", lexicon.strip_stress("AH0") == "AH")
+    cmu = {"sheep": [["SH", "IY", "P"]], "ship": [["SH", "IH", "P"]]}
+    check("sentence_to_phones", lexicon.sentence_to_phones(cmu, "sheep") == ["SH", "IY", "P"])
+    try:
+        lexicon.sentence_to_phones(cmu, "unknown-word")
+        check("oov бросает KeyError", False)
+    except KeyError:
+        check("oov бросает KeyError", True)
+
+    print("== features ==")
+    fb = features.mel_filterbank(cfg.n_mels, cfg.n_fft, cfg.sample_rate, cfg.fmin, cfg.fmax)
+    check("mel_filterbank shape", fb.shape == (80, cfg.n_fft // 2 + 1), str(fb.shape))
+    check("mel_filterbank неотрицателен", np.all(fb >= 0) and np.isfinite(fb).all())
+
+    t_sec = 1.0
+    wave = (0.3 * np.sin(2 * np.pi * 220 * np.arange(int(cfg.sample_rate * t_sec)) / cfg.sample_rate)).astype(np.float32)
+    logmel = features.log_mel_from_wave(wave, cfg)
+    n_frames = 1 + (len(wave) - cfg.win_length) // cfg.hop_length
+    check("log_mel shape", logmel.shape == (n_frames, cfg.n_mels), str(logmel.shape))
+    check("log_mel dtype float16", logmel.dtype == np.float16)
+    check("log_mel конечен", np.isfinite(logmel).all())
+
+    mfcc = features.mfcc_from_logmel(logmel, cfg.n_mfcc)
+    check("mfcc shape", mfcc.shape == (n_frames, cfg.n_mfcc), str(mfcc.shape))
+    d1 = features.delta(mfcc, 1)
+    check("delta shape", d1.shape == mfcc.shape and np.isfinite(d1).all())
+    cmvn = features.cmvn(mfcc)
+    check("cmvn mean~0", float(np.abs(cmvn.mean(axis=0)).max()) < 1e-3, str(cmvn.mean(axis=0)))
+    check("cmvn std~1", approx(cmvn.std(axis=0), np.ones(cfg.n_mfcc), tol=1e-3))
+    feats = features.frame_features(logmel, cfg)
+    expected_dim = cfg.n_mfcc * (1 + int(cfg.use_delta) + int(cfg.use_delta2))
+    check("frame_features dim", feats.shape[1] == expected_dim, str(feats.shape))
+
+    print("== align ==")
+    ua = align.uniform_alignment(10, 4)
+    check("uniform length", len(ua) == 10)
+    check("uniform использует все позиции", set(ua.tolist()) == {0, 1, 2, 3}, str(ua.tolist()))
+    check("uniform неубывающая", bool(np.all(np.diff(ua) >= 0)))
+
+    # Витерби должен восстановить известную сегментацию.
+    seg = [0] * 5 + [1] * 6 + [2] * 4
+    frame_classes = [lexicon.PHONE_TO_IDX[p] for p in ["IY", "T", "S"]]
+    logp = make_log_post([frame_classes[i] for i in seg], k)
+    va = align.viterbi_alignment(logp, [frame_classes[0], frame_classes[1], frame_classes[2]])
+    check("viterbi length", len(va) == 15)
+    check("viterbi восстанавливает границы", va.tolist() == seg, str(va.tolist()))
+    check("viterbi начинается с 0 и кончается N-1", va[0] == 0 and va[-1] == 2)
+
+    print("== gop (синтетика) ==")
+    iy, ih, t_ = (lexicon.PHONE_TO_IDX[p] for p in ("IY", "IH", "T"))
+    # Фразы «IY T»: 10 кадров на IY (из них 8 — IH), 10 кадров на T.
+    frame_classes = [iy, iy] + [ih] * 8 + [t_] * 10
+    logp = make_log_post(frame_classes, k)
+    ph_ids = [iy, t_]
+    ali = np.array([0] * 10 + [1] * 10, dtype=np.int64)
+    idx_to_phone = lexicon.IDX_TO_PHONE
+
+    scores = gop.compute_gop(logp, ali, ph_ids, variant="posterior")
+    check("gop длина", len(scores) == 2, str(scores))
+    check("IY оценён ниже T", scores[0] < scores[1], str(scores))
+
+    ans = gop.build_answer(logp, ali, ph_ids, idx_to_phone, gop.GopConfig(variant="posterior", threshold=0.5))
+    check("Answer тип", isinstance(ans, Answer))
+    check("IY помечена ошибкой", ans.verdicts[0].is_error)
+    check("T помечена нормой", not ans.verdicts[1].is_error)
+    check("диагноз IY -> IH", ans.verdicts[0].predicted_phone == "IH", ans.verdicts[0].diagnosis)
+
+    print("== evaluate ==")
+    truth = GroundTruth(phonemes=["IY", "T"], is_error=[True, False], actual=["IH", None], l1="ru")
+    m = evaluate.evaluate(ans, truth)
+    check("precision=1", m["precision"] == 1.0, str(m))
+    check("recall=1", m["recall"] == 1.0, str(m))
+    check("f1=1", m["f1"] == 1.0, str(m))
+    check("diagnosis_accuracy=1", m["diagnosis_accuracy"] == 1.0, str(m))
+
+    # Ложная тревога: занижаем порог так, чтобы T тоже пометилась ошибкой.
+    ans2 = gop.build_answer(logp, ali, ph_ids, idx_to_phone, gop.GopConfig(variant="posterior", threshold=1.1))
+    m2 = evaluate.evaluate(ans2, truth)
+    check("fp посчитан", m2["fp"] == 1 and m2["tp"] == 1, str(m2))
+
+    print("== select_threshold ==")
+    thr, f1 = gop.select_threshold([0.9, 0.95, 0.1, 0.2, 0.8], [False, False, True, True, False])
+    check("threshold подобрался", isinstance(thr, float) and f1 == 1.0, f"{thr=} {f1=}")
+
+    print(f"\nИтог: {_PASSED} ok, {_FAILED} fail")
+    return 1 if _FAILED else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
