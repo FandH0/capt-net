@@ -9,8 +9,9 @@
 | Скрипт | Назначение |
 |---|---|
 | `check_env.py` | проверка torch/CUDA/numpy/librosa |
-| `selfcheck.py` | самопроверка чистой логики (48 проверок, без GPU) |
+| `selfcheck.py` | самопроверка чистой логики (52 проверки, без GPU) |
 | `smoke_torch.py` | smoke-тест torch-части на CPU (формы моделей, CTCLoss, инференс) |
+| `make_demo_checkpoint.py` | демо-чекпоинт способа 1 (случайные веса) для проверки UI |
 | `build_cache.py` | кеширование log-mel из манифеста |
 | `prepare_folds.py` | разбиение truth-манифеста на фолды по L1 |
 | `train_gop.py` | обучение способа 1 (flat start + MLP) |
@@ -33,7 +34,7 @@ uv run python scripts/check_env.py
 uv run python scripts/selfcheck.py
 ```
 
-Без аргументов. `Итог: 48 ok, 0 fail` — всё хорошо.
+Без аргументов. `Итог: 52 ok, 0 fail` — всё хорошо.
 
 ## smoke_torch.py
 
@@ -46,12 +47,20 @@ Smoke-тест torch-части на CPU без GPU и данных: формы 
 (`answer_from_logmel`), жадное декодирование CTC. Ожидается `SMOKE OK`.
 Если torch не установлен, скрипт завершается с кодом 0 и подсказкой.
 
+## make_demo_checkpoint.py
+
+```bash
+uv run python scripts/make_demo_checkpoint.py --out checkpoints/gop/demo.pt
+```
+
+Создаёт чекпоинт способа 1 со случайными весами — чтобы запустить веб-тренажёр
+до обучения на реальных данных. Предсказания такого чекпоинта бессмысленны.
+Аргументы: `--out`, `--hidden`, `--context`.
+
 ## build_cache.py
 
 ```bash
-uv run python scripts/build_cache.py \
-    --manifest experiments/manifests/train20h.csv \
-    --out data/cache/logmel80_v1 --name train20h
+uv run python scripts/build_cache.py --manifest experiments/manifests/train20h.csv --out data/cache/logmel80_v1 --name train20h
 ```
 
 | Аргумент | Описание |
@@ -73,10 +82,7 @@ uv run python scripts/prepare_folds.py --truth l2arctic.csv --out folds/
 ## train_gop.py
 
 ```bash
-uv run python scripts/train_gop.py \
-    --cache data/cache/logmel80_v1 --train train20h --val dev_clean \
-    --cmudict data/raw/cmudict.dict --hidden 256,256 --context 2 \
-    --realign 2 --epochs 3 --out checkpoints/gop
+uv run python scripts/train_gop.py --cache data/cache/logmel80_v1 --train train20h --val dev_clean --cmudict data/raw/cmudict.dict --hidden 256,256 --context 2 --realign 2 --epochs 3 --out checkpoints/gop
 ```
 
 | Аргумент | Описание |
@@ -94,11 +100,7 @@ uv run python scripts/train_gop.py \
 ## eval_gop.py
 
 ```bash
-uv run python scripts/eval_gop.py \
-    --checkpoint checkpoints/gop/best.pt \
-    --cache data/cache/logmel80_v1 --name l2arctic \
-    --truth fold0_test.csv --variant lpr --select-threshold \
-    --threshold-truth fold0_train.csv --out results.json
+uv run python scripts/eval_gop.py --checkpoint checkpoints/gop/best.pt --cache data/cache/logmel80_v1 --name l2arctic --truth fold0_test.csv --variant lpr --select-threshold --threshold-truth fold0_train.csv --out results.json
 ```
 
 | Аргумент | Описание |
@@ -114,10 +116,7 @@ uv run python scripts/eval_gop.py \
 ## run_cv.py
 
 ```bash
-uv run python scripts/run_cv.py \
-    --checkpoint checkpoints/gop/best.pt \
-    --cache data/cache/logmel80_v1 --name l2arctic \
-    --folds experiments/truth/folds --variant lpr --out results/gop_cv.json
+uv run python scripts/run_cv.py --checkpoint checkpoints/gop/best.pt --cache data/cache/logmel80_v1 --name l2arctic --folds experiments/truth/folds --variant lpr --out results/gop_cv.json
 ```
 
 Аргументы как у `eval_gop.py`, но `--folds` — каталог с `fold{i}_train/test.csv`.
@@ -126,10 +125,7 @@ uv run python scripts/run_cv.py \
 ## train_ctc.py
 
 ```bash
-uv run python scripts/train_ctc.py \
-    --cache data/cache/logmel80_v1 --train train20h --val dev_clean \
-    --cmudict data/raw/cmudict.dict --hidden 256 --layers 2 \
-    --epochs 3 --out checkpoints/ctc
+uv run python scripts/train_ctc.py --cache data/cache/logmel80_v1 --train train20h --val dev_clean --cmudict data/raw/cmudict.dict --hidden 256 --layers 2 --epochs 3 --out checkpoints/ctc
 ```
 
 | Аргумент | Описание |
@@ -143,10 +139,7 @@ uv run python scripts/train_ctc.py \
 ## eval_ctc.py
 
 ```bash
-uv run python scripts/eval_ctc.py \
-    --checkpoint checkpoints/ctc/epoch3.pt \
-    --cache data/cache/logmel80_v1 --name l2arctic \
-    --truth fold0_test.csv --out results.json
+uv run python scripts/eval_ctc.py --checkpoint checkpoints/ctc/epoch3.pt --cache data/cache/logmel80_v1 --name l2arctic --truth fold0_test.csv --out results.json
 ```
 
 Аргументы: `--checkpoint`, `--cache`, `--name`, `--truth`, `--device`, `--out`.

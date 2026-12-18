@@ -158,10 +158,55 @@ def main() -> int:
     check("split_truth_folds 4/20", all(len(f["test"]) == 4 and len(f["train"]) == 20 for f in tf))
 
     print("== truth ==")
-    ph, err, act = datasets.parse_l2arctic_annotation("D IH1 [IY1] F ER0")
-    check("l2arctic подстановка",
-          ph == ["D", "IH", "F", "ER"] and err == [False, True, False, False]
-          and act == [None, "IY", None, None], f"{ph=} {err=} {act=}")
+    ann = datasets.parse_l2arctic_labels(
+        ["D", "IH1", "AH,AO*,s", "sil,IH,a", "T,sil,d", "sil", "IH,err,s"]
+    )
+    check("l2arctic phonemes", ann.phonemes == ["D", "IH", "AH", "T", "IH"], str(ann.phonemes))
+    check("l2arctic is_error", ann.is_error == [False, False, True, True, True], str(ann.is_error))
+    check("l2arctic actual", ann.actual == [None, None, "AO", None, None], str(ann.actual))
+    check("l2arctic insertions", ann.insertions == ["IH"], str(ann.insertions))
+
+    try:
+        from praatio import textgrid  # noqa: F401
+        _has_praatio = True
+    except Exception:  # noqa: BLE001
+        _has_praatio = False
+
+    if _has_praatio:
+        tg_text = '''File type = "ooTextFile"
+Object class = "TextGrid"
+
+xmin = 0
+xmax = 1
+tiers? <exists>
+size = 1
+item []:
+    item [1]:
+        class = "IntervalTier"
+        name = "phones"
+        xmin = 0
+        xmax = 1
+        intervals: size = 2
+        intervals [1]:
+            xmin = 0
+            xmax = 0.5
+            text = "AH0"
+        intervals [2]:
+            xmin = 0.5
+            xmax = 1
+            text = "AH,AO*,s"
+'''
+        pth = os.path.join(REPO, "_tmp_l2arctic.TextGrid")
+        try:
+            with open(pth, "w", encoding="utf-8") as f:
+                f.write(tg_text)
+            ann2 = datasets.parse_l2arctic_annotation(pth)
+        finally:
+            if os.path.exists(pth):
+                os.remove(pth)
+        check("l2arctic TextGrid",
+              ann2.phonemes == ["AH", "AH"] and ann2.is_error == [False, True]
+              and ann2.actual == [None, "AO"], str(ann2))
 
     gt = GroundTruth(phonemes=["IY", "T"], is_error=[True, False], actual=["IH", None],
                      l1="ru", speaker="s1", utt_id="u1")

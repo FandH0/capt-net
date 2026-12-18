@@ -38,14 +38,9 @@
 test-фолде):
 
 ```bash
-uv run python scripts/prepare_folds.py \
-    --truth experiments/truth/l2arctic.csv --out experiments/truth/folds
+uv run python scripts/prepare_folds.py --truth experiments/truth/l2arctic.csv --out experiments/truth/folds
 
-uv run python scripts/run_cv.py \
-    --checkpoint checkpoints/gop/best.pt \
-    --cache data/cache/logmel80_v1 --name l2arctic \
-    --folds experiments/truth/folds --variant lpr \
-    --out results/gop_cv.json
+uv run python scripts/run_cv.py --checkpoint checkpoints/gop/best.pt --cache data/cache/logmel80_v1 --name l2arctic --folds experiments/truth/folds --variant lpr --out results/gop_cv.json
 ```
 
 Результат — `f1_mean` и `f1_std` по фолдам.

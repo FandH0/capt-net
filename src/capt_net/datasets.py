@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 import os
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from .lexicon import sentence_to_phones
@@ -202,43 +203,107 @@ def split_truth_folds(truths: list[GroundTruth]) -> list[dict]:
     return result
 
 
-def parse_l2arctic_annotation(line: str) -> tuple[list[str], list[bool], list[str | None]]:
-    """Разбирает строку аннотации L2-ARCTIC в ``(phonemes, is_error, actual)``.
+def _norm_l2arctic_phone(token: str) -> str | None:
+    """Нормализует метку фонемы L2-ARCTIC: убирает ударение и ``*``.
 
-    Принятое соглашение (ПРОВЕРЬТЕ на реальном файле корпуса): токены — это
-    ARPABET-фонемы (с ударением), а подстановка записана как ``[факт]`` сразу
-    после целевой фонемы. Например, ``"D IH1 [IY1] F"`` означает: вместо
-    ``IH1`` прозвучало ``IY1``. Ударение снимается, а токен в скобках не
-    попадает в ожидаемую цепочку.
-
-    Возвращает ожидаемые фонемы без ударения, флаги ошибок и фактические
-    фонемы (``None`` там, где ошибки нет или подстановка неизвестна).
+    Возвращает ``None`` для тишины (``sil``), неизвестного звука (``err``)
+    и пустых меток. Например: ``"AH0" -> "AH"``, ``"AO*" -> "AO"``.
     """
-    from .lexicon import strip_stress
+    t = token.strip()
+    if not t or t.lower() in {"sil", "sp", "spn", "err"}:
+        return None
+    t = t.upper().rstrip("*").rstrip("012").rstrip("*")
+    if not t or t.lower() in {"sil", "sp", "spn", "err"}:
+        return None
+    return t
 
-    tokens = line.split()
-    phonemes: list[str] = []
-    is_error: list[bool] = []
-    actual: list[str | None] = []
 
-    i = 0
-    while i < len(tokens):
-        tok = tokens[i]
-        if tok.startswith("[") and tok.endswith("]"):
-            # скобочный токен сам по себе — пропускаем как часть предыдущего
-            i += 1
+@dataclass
+class L2ArcticAnnotation:
+    """Разметка одного высказывания L2-ARCTIC (тир ``phones``).
+
+    Attributes:
+        phonemes: ожидаемые фонемы (без ударения).
+        is_error: по позициям — была ли ошибка произношения.
+        actual: что прозвучало на позиции замены (``None`` — нет замены/неизвестно).
+        insertions: лишние звуки (добавления), ``None`` — звук не опознан.
+    """
+
+    phonemes: list[str] = field(default_factory=list)
+    is_error: list[bool] = field(default_factory=list)
+    actual: list[str | None] = field(default_factory=list)
+    insertions: list[str | None] = field(default_factory=list)
+
+
+def parse_l2arctic_labels(labels: Iterable[str]) -> L2ArcticAnnotation:
+    """Разбирает метки тира ``phones`` L2-ARCTIC.
+
+    Формат меток из официальной документации корпуса:
+
+    * обычная фонема (напр. ``AH0``) — произнесено верно;
+    * ``CPL,PPL,s`` — замена: ожидалась ``CPL``, прозвучало ``PPL``;
+      ``CPL,err,s`` — звук не опознан; ``PPL`` с ``*`` — отклонение от нормы;
+    * ``CPL,sil,d`` — пропуск (удаление) фонемы ``CPL``;
+    * ``sil,PPL,a`` — вставка (добавление) лишнего звука ``PPL``;
+    * ``sil`` / пустые интервалы — тишина, пропускаются.
+    """
+    ann = L2ArcticAnnotation()
+    for raw in labels:
+        label = raw.strip()
+        if not label:
             continue
-        phone = strip_stress(tok)
-        # следующий токен в скобках — фактическая реализация (подстановка)
-        if i + 1 < len(tokens) and tokens[i + 1].startswith("[") and tokens[i + 1].endswith("]"):
-            realized = strip_stress(tokens[i + 1][1:-1])
-            phonemes.append(phone)
-            is_error.append(True)
-            actual.append(realized)
-            i += 2
-        else:
-            phonemes.append(phone)
-            is_error.append(False)
-            actual.append(None)
-            i += 1
-    return phonemes, is_error, actual
+        parts = [p.strip() for p in label.split(",")]
+
+        if len(parts) == 1:
+            phone = _norm_l2arctic_phone(parts[0])
+            if phone is not None:
+                ann.phonemes.append(phone)
+                ann.is_error.append(False)
+                ann.actual.append(None)
+            continue
+
+        if len(parts) != 3:
+            continue
+        cpl, ppl, tag = parts
+        tag = tag.lower()
+
+        if tag == "s":                      # замена
+            expected = _norm_l2arctic_phone(cpl)
+            if expected is None:
+                continue
+            ann.phonemes.append(expected)
+            ann.is_error.append(True)
+            ann.actual.append(_norm_l2arctic_phone(ppl))
+        elif tag == "d":                    # пропуск
+            expected = _norm_l2arctic_phone(cpl)
+            if expected is None:
+                continue
+            ann.phonemes.append(expected)
+            ann.is_error.append(True)
+            ann.actual.append(None)
+        elif tag == "a":                    # вставка
+            ann.insertions.append(_norm_l2arctic_phone(ppl))
+    return ann
+
+
+def read_l2arctic_textgrid(path: str, tier_name: str = "phones") -> list[str]:
+    """Читает метки указанного тира из TextGrid-аннотации L2-ARCTIC."""
+    try:
+        from praatio import textgrid
+    except ImportError as exc:  # pragma: no cover
+        raise RuntimeError("для чтения TextGrid нужен praatio — выполните `uv sync`") from exc
+    tg = textgrid.openTextgrid(path, includeEmptyIntervals=True)
+    try:
+        tier = tg.getTier(tier_name)
+    except Exception as exc:  # noqa: BLE001
+        raise ValueError(f"в {path} нет тира {tier_name!r}; есть: {tg.tierNames}") from exc
+    return [entry.label for entry in tier.entries]
+
+
+def parse_l2arctic_annotation(path: str, tier_name: str = "phones") -> L2ArcticAnnotation:
+    """Парсит TextGrid-аннотацию L2-ARCTIC (файл ``annotation/<utt>.TextGrid``).
+
+    Это основная функция для реальных файлов корпуса: читает тир ``phones``
+    и применяет :func:`parse_l2arctic_labels`.
+    """
+    return parse_l2arctic_labels(read_l2arctic_textgrid(path, tier_name))

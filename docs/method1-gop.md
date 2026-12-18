@@ -69,19 +69,10 @@ FrameClassifier(input_dim, hidden_dims, num_classes, context=0, dropout=0.0)
 
 ```bash
 # обучение
-uv run python scripts/train_gop.py \
-    --cache data/cache/logmel80_v1 --train train20h --val dev_clean \
-    --cmudict data/raw/cmudict.dict --hidden 256,256 --context 2 \
-    --realign 2 --epochs 3 --out checkpoints/gop
+uv run python scripts/train_gop.py --cache data/cache/logmel80_v1 --train train20h --val dev_clean --cmudict data/raw/cmudict.dict --hidden 256,256 --context 2 --realign 2 --epochs 3 --out checkpoints/gop
 
 # оценка на разметке ошибок (первый F1)
-uv run python scripts/eval_gop.py \
-    --checkpoint checkpoints/gop/best.pt \
-    --cache data/cache/logmel80_v1 --name l2arctic \
-    --truth experiments/truth/folds/fold0_test.csv \
-    --variant lpr --select-threshold \
-    --threshold-truth experiments/truth/folds/fold0_train.csv \
-    --out results/gop_fold0.json
+uv run python scripts/eval_gop.py --checkpoint checkpoints/gop/best.pt --cache data/cache/logmel80_v1 --name l2arctic --truth experiments/truth/folds/fold0_test.csv --variant lpr --select-threshold --threshold-truth experiments/truth/folds/fold0_train.csv --out results/gop_fold0.json
 ```
 
 Полный список аргументов — в [scripts.md](scripts.md).

@@ -36,7 +36,7 @@ uv sync
 
 ```bash
 uv run python scripts/check_env.py      # torch / CUDA / numpy / librosa
-uv run python scripts/selfcheck.py      # 48 проверок чистой логики на numpy
+uv run python scripts/selfcheck.py      # 52 проверки чистой логики на numpy
 ```
 
 ## Структура репозитория
@@ -84,51 +84,28 @@ capt-net/
 3. Кешируйте log-mel (в `data/cache/logmel80_v1/`):
 
    ```bash
-   uv run python scripts/build_cache.py \
-       --manifest experiments/manifests/train20h.csv \
-       --out data/cache/logmel80_v1 --name train20h
+   uv run python scripts/build_cache.py --manifest experiments/manifests/train20h.csv --out data/cache/logmel80_v1 --name train20h
    ```
 
 ## Способ 1: GOP
 
 ```bash
 # обучение: flat start (iter0 равномерно, iter1–2 реальнировка Витерби)
-uv run python scripts/train_gop.py \
-    --cache data/cache/logmel80_v1 --train train20h --val dev_clean \
-    --cmudict data/raw/cmudict.dict \
-    --hidden 256,256 --context 2 --epochs 3 \
-    --out checkpoints/gop
+uv run python scripts/train_gop.py --cache data/cache/logmel80_v1 --train train20h --val dev_clean --cmudict data/raw/cmudict.dict --hidden 256,256 --context 2 --epochs 3 --out checkpoints/gop
 
 # оценка на разметке ошибок (первый F1)
-uv run python scripts/eval_gop.py \
-    --checkpoint checkpoints/gop/best.pt \
-    --cache data/cache/logmel80_v1 --name l2arctic \
-    --truth experiments/truth/l2arctic_fold0.csv \
-    --variant lpr --select-threshold \
-    --threshold-truth experiments/truth/folds/fold0_train.csv \
-    --out results/gop_fold0.json
+uv run python scripts/eval_gop.py --checkpoint checkpoints/gop/best.pt --cache data/cache/logmel80_v1 --name l2arctic --truth experiments/truth/l2arctic_fold0.csv --variant lpr --select-threshold --threshold-truth experiments/truth/folds/fold0_train.csv --out results/gop_fold0.json
 
 # кросс-валидация по L1 (mean ± std по 6 фолдам)
-uv run python scripts/run_cv.py \
-    --checkpoint checkpoints/gop/best.pt \
-    --cache data/cache/logmel80_v1 --name l2arctic \
-    --folds experiments/truth/folds --variant lpr \
-    --out results/gop_cv.json
+uv run python scripts/run_cv.py --checkpoint checkpoints/gop/best.pt --cache data/cache/logmel80_v1 --name l2arctic --folds experiments/truth/folds --variant lpr --out results/gop_cv.json
 ```
 
 ## Способ 2: CTC
 
 ```bash
-uv run python scripts/train_ctc.py \
-    --cache data/cache/logmel80_v1 --train train20h --val dev_clean \
-    --cmudict data/raw/cmudict.dict --hidden 256 --layers 2 --epochs 3 \
-    --out checkpoints/ctc
+uv run python scripts/train_ctc.py --cache data/cache/logmel80_v1 --train train20h --val dev_clean --cmudict data/raw/cmudict.dict --hidden 256 --layers 2 --epochs 3 --out checkpoints/ctc
 
-uv run python scripts/eval_ctc.py \
-    --checkpoint checkpoints/ctc/epoch3.pt \
-    --cache data/cache/logmel80_v1 --name l2arctic \
-    --truth experiments/truth/l2arctic_fold0.csv \
-    --out results/ctc_fold0.json
+uv run python scripts/eval_ctc.py --checkpoint checkpoints/ctc/epoch3.pt --cache data/cache/logmel80_v1 --name l2arctic --truth experiments/truth/l2arctic_fold0.csv --out results/ctc_fold0.json
 ```
 
 ## Разметка ошибок и фолды
@@ -138,20 +115,25 @@ uv run python scripts/eval_ctc.py \
 `actual` — что прозвучало (`.` — неизвестно). Разбиение на фолды по L1:
 
 ```bash
-uv run python scripts/prepare_folds.py \
-    --truth experiments/truth/l2arctic.csv \
-    --out experiments/truth/folds
+uv run python scripts/prepare_folds.py --truth experiments/truth/l2arctic.csv --out experiments/truth/folds
 ```
 
 Адаптер из аннотаций L2-ARCTIC — `capt_net.datasets.parse_l2arctic_annotation`
-(формат в скобках описан в docstring; сверьте с реальным файлом корпуса).
+(TextGrid, тир `phones`: `CPL,PPL,s`, `CPL,sil,d`, `sil,PPL,a`; см. `docs/data.md`).
 
 ## Веб-тренажёр
 
+Перед запуском нужны чекпоинт способа 1 и CMUdict. Для обученной модели:
+
 ```bash
-uv run python app/app.py \
-    --checkpoint checkpoints/gop/best.pt \
-    --cmudict data/raw/cmudict.dict
+uv run python app/app.py --checkpoint checkpoints/gop/best.pt --cmudict data/raw/cmudict.dict
+```
+
+Если модели ещё нет, сервер можно проверить на демо-чекпоинте (случайные веса):
+
+```bash
+uv run python scripts/make_demo_checkpoint.py --out checkpoints/gop/demo.pt
+uv run python app/app.py --checkpoint checkpoints/gop/demo.pt --cmudict data/raw/cmudict.dict
 ```
 
 Ученик выбирает фразу, записывает её с микрофона и видит фонемы: зелёные —
@@ -165,6 +147,7 @@ uv run python app/app.py \
 | CUDA есть, но `check_env.py` пишет `False` | `nvidia-smi`: версия CUDA драйвера должна покрывать CUDA из `pyproject.toml` |
 | PyCharm не видит пакеты | выберите интерпретатор `.venv` в корне проекта |
 | расхождения результатов у участников | один `uv.lock`, один скрипт кеша, фиксированное случайное зерно |
+| PowerShell ругается на `--variant`/`--checkpoint` | команды вставляйте одной строкой: перенос `\` (bash) в PowerShell не работает |
 
 ## Документация
 

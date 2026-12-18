@@ -49,6 +49,17 @@ def main() -> int:
                    help="порог GOP; пусто — 0.0 для lpr, 0.5 для posterior")
     args = p.parse_args()
 
+    if not os.path.exists(args.checkpoint):
+        print(
+            f"Файл чекпоинта не найден: {args.checkpoint}\n"
+            "Обученная модель: scripts/train_gop.py. Для проверки UI без обучения:\n"
+            "  uv run python scripts/make_demo_checkpoint.py --out checkpoints/gop/demo.pt"
+        )
+        return 1
+    if not os.path.exists(args.cmudict):
+        print(f"CMUdict не найден: {args.cmudict}\nСкачайте cmudict.dict в data/raw/ (см. docs/data.md).")
+        return 1
+
     device = "cpu"  # тренажёр работает на CPU (план: ответ за 3–5 с)
     model, cfg, phones, idx_to_phone = load_checkpoint(args.checkpoint, device)
     cmudict = lexicon.parse_cmudict(args.cmudict)

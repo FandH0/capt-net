@@ -13,12 +13,23 @@
 
 ## Запуск
 
+Перед запуском нужны чекпоинт способа 1 и CMUdict. Для обученной модели:
+
 ```bash
-uv run python app/app.py \
-    --checkpoint checkpoints/gop/best.pt \
-    --cmudict data/raw/cmudict.dict \
-    --variant lpr --threshold 0.0
+uv run python app/app.py --checkpoint checkpoints/gop/best.pt --cmudict data/raw/cmudict.dict --variant lpr --threshold 0.0
 ```
+
+Если модели ещё нет, сервер можно проверить на демо-чекпоинте (случайные веса;
+предсказания бессмысленны, проверяется только запуск):
+
+```bash
+uv run python scripts/make_demo_checkpoint.py --out checkpoints/gop/demo.pt
+uv run python app/app.py --checkpoint checkpoints/gop/demo.pt --cmudict data/raw/cmudict.dict
+```
+
+После старта Gradio напечатает адрес (по умолчанию `http://127.0.0.1:7860`).
+В Windows PowerShell команду вставляйте одной строкой: перенос строки `\` из
+bash там не работает.
 
 Аргументы: `--checkpoint`, `--cmudict`, `--variant`
 (`posterior|lpr|lpr_freq`), `--threshold` (по умолчанию 0.0 для lpr, 0.5 для

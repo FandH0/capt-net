@@ -144,7 +144,16 @@ l1_folds(speakers, l1_of) -> list[dict]
 read_truth_manifest(path) -> list[GroundTruth]
 write_truth_manifest(path, truths) -> None
 split_truth_folds(truths) -> list[dict]
-parse_l2arctic_annotation(line) -> (phonemes, is_error, actual)
+parse_l2arctic_annotation(path, tier_name="phones") -> L2ArcticAnnotation
+parse_l2arctic_labels(labels) -> L2ArcticAnnotation
+read_l2arctic_textgrid(path, tier_name="phones") -> list[str]
+
+@dataclass
+class L2ArcticAnnotation:
+    phonemes: list[str]                 # ожидаемые фонемы
+    is_error: list[bool]
+    actual: list[str | None]            # что прозвучало при замене
+    insertions: list[str | None]        # лишние звуки (sil,PPL,a)
 ```
 
 ## capt_net.inference — загрузка чекпойнта и инференс способа 1

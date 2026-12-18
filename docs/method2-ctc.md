@@ -54,18 +54,11 @@ PhonemeCTC(input_dim, hidden_dim, num_classes, num_layers=2, dropout=0.0)
 - Чекпойнты: `checkpoints/ctc/epoch{i}.pt`.
 
 ```bash
-uv run python scripts/train_ctc.py \
-    --cache data/cache/logmel80_v1 --train train20h --val dev_clean \
-    --cmudict data/raw/cmudict.dict --hidden 256 --layers 2 --epochs 3 \
-    --out checkpoints/ctc
+uv run python scripts/train_ctc.py --cache data/cache/logmel80_v1 --train train20h --val dev_clean --cmudict data/raw/cmudict.dict --hidden 256 --layers 2 --epochs 3 --out checkpoints/ctc
 ```
 
 ## Оценка (скрипт `eval_ctc.py`)
 
 ```bash
-uv run python scripts/eval_ctc.py \
-    --checkpoint checkpoints/ctc/epoch3.pt \
-    --cache data/cache/logmel80_v1 --name l2arctic \
-    --truth experiments/truth/folds/fold0_test.csv \
-    --out results/ctc_fold0.json
+uv run python scripts/eval_ctc.py --checkpoint checkpoints/ctc/epoch3.pt --cache data/cache/logmel80_v1 --name l2arctic --truth experiments/truth/folds/fold0_test.csv --out results/ctc_fold0.json
 ```

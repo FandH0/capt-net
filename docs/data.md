@@ -47,9 +47,7 @@ write_manifest("experiments/manifests/train100.csv",
 Создаётся скриптом `scripts/build_cache.py`:
 
 ```bash
-uv run python scripts/build_cache.py \
-    --manifest experiments/manifests/train20h.csv \
-    --out data/cache/logmel80_v1 --name train20h
+uv run python scripts/build_cache.py --manifest experiments/manifests/train20h.csv --out data/cache/logmel80_v1 --name train20h
 ```
 
 Структура кеша:
@@ -80,8 +78,12 @@ utt_id,phones,is_error,actual,l1,speaker
 - `actual` — что прозвучало через пробел (`.` — неизвестно/ошибки нет).
 
 Чтение/запись: `read_truth_manifest` / `write_truth_manifest`.
-Адаптер из аннотаций L2-ARCTIC: `parse_l2arctic_annotation` (формат скобок
-описан в docstring; **сверьте с реальным файлом корпуса**).
+Адаптер из аннотаций L2-ARCTIC: `parse_l2arctic_annotation(path)` читает
+TextGrid (тир `phones`) из `annotation/` корпуса. Метки: обычная фонема —
+верно; `CPL,PPL,s` — замена (`CPL` ожидалась, `PPL` прозвучала; `err` —
+звук не опознан, `*` — отклонение); `CPL,sil,d` — пропуск; `sil,PPL,a` —
+вставка. Возвращает `L2ArcticAnnotation(phonemes, is_error, actual,
+insertions)`. Ядро без TextGrid — `parse_l2arctic_labels(labels)`.
 
 ## Фолды по L1
 
@@ -92,9 +94,7 @@ leave-one-L1-group-out: в каждом фолде 5 групп (20 диктор
 Разбиение полного truth-манифеста на фолды:
 
 ```bash
-uv run python scripts/prepare_folds.py \
-    --truth experiments/truth/l2arctic.csv \
-    --out experiments/truth/folds
+uv run python scripts/prepare_folds.py --truth experiments/truth/l2arctic.csv --out experiments/truth/folds
 ```
 
 Создаст `fold{i}_train.csv` и `fold{i}_test.csv`. Функции: `l1_folds`,
