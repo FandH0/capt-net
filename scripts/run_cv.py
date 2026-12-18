@@ -42,7 +42,10 @@ def load_cache_map(cache_dir: str, name: str) -> dict[str, str]:
     return rows
 
 
-def collect_scores(model, cache_dir, cache_map, truths, cfg, variant, device) -> tuple[list[float], list[bool]]:
+def collect_scores(
+    model, cache_dir, cache_map, truths, cfg, variant, device,
+    priors: dict[str, float] | None = None,
+) -> tuple[list[float], list[bool]]:
     scores: list[float] = []
     labels: list[bool] = []
     for t in truths:
@@ -55,7 +58,10 @@ def collect_scores(model, cache_dir, cache_map, truths, cfg, variant, device) ->
             continue
         logp = log_posteriors(model, feats, device)
         ali = align.viterbi_alignment(logp, ids)
-        scores.extend(gop.compute_gop(logp, ali, ids, variant))
+        prior_list = None
+        if variant == "lpr_freq" and priors:
+            prior_list = [priors.get(ph, 0.0) for ph in t.phonemes]
+        scores.extend(gop.compute_gop(logp, ali, ids, variant, prior_list))
         labels.extend(t.is_error)
     return scores, labels
 
@@ -67,6 +73,7 @@ def main() -> int:
     p.add_argument("--name", required=True)
     p.add_argument("--folds", required=True, help="каталог с fold{i}_train/test.csv")
     p.add_argument("--variant", default="lpr", choices=["posterior", "lpr", "lpr_freq"])
+    p.add_argument("--priors", default="", help="JSON с частотами фонем (для lpr_freq)")
     p.add_argument("--device", default="")
     p.add_argument("--out", required=True)
     args = p.parse_args()
@@ -74,6 +81,12 @@ def main() -> int:
     device = args.device or ("cuda" if __import__("torch").cuda.is_available() else "cpu")
     model, cfg, phones, idx = load_checkpoint(args.checkpoint, device)
     cache_map = load_cache_map(args.cache, args.name)
+    priors = None
+    if args.priors:
+        pri = json.load(open(args.priors, encoding="utf-8"))
+        priors = pri.get("priors", pri)
+    if args.variant == "lpr_freq" and not priors:
+        p.error("для --variant lpr_freq нужен --priors")
 
     train_files = sorted(glob.glob(os.path.join(args.folds, "fold*_train.csv")))
     if not train_files:
@@ -90,13 +103,18 @@ def main() -> int:
 
         train_t = read_truth_manifest(train_csv)
         test_t = read_truth_manifest(test_csv)
-        scores, labels = collect_scores(model, args.cache, cache_map, train_t, cfg, args.variant, device)
+        scores, labels = collect_scores(
+            model, args.cache, cache_map, train_t, cfg, args.variant, device, priors
+        )
         if not scores:
             print(f"{fold_name}: нет данных для порога, пропускаю")
             continue
         threshold, _ = gop.select_threshold(scores, labels)
 
-        gop_cfg = gop.GopConfig(variant=args.variant, threshold=threshold)
+        gop_cfg = gop.GopConfig(
+            variant=args.variant, threshold=threshold,
+            priors=priors if args.variant == "lpr_freq" else None,
+        )
         pairs: list[tuple] = []
         for t in test_t:
             if t.utt_id not in cache_map:
@@ -111,6 +129,7 @@ def main() -> int:
     f1s = [r["f1"] for r in fold_results]
     result = {
         "variant": args.variant,
+        "priors": args.priors,
         "folds": fold_results,
         "f1_mean": float(np.mean(f1s)) if f1s else 0.0,
         "f1_std": float(np.std(f1s)) if f1s else 0.0,

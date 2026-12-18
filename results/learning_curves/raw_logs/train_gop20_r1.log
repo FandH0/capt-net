@@ -1,0 +1,12 @@
+START Fri Dec 18 18:25:40 UTC 2026
+обучение: 5879 высказываний, 7200390 кадров
+модель: input=39 hidden=[256, 256] classes=40 context=2 params=126248 device=cuda
+  iter0 epoch1: loss=3.3349 acc=0.1016 val_loss=3.3296 val_acc=0.1018
+  iter0 epoch2: loss=3.3267 acc=0.1018 val_loss=3.3270 val_acc=0.1019
+  iter0 epoch3: loss=3.3242 acc=0.1021 val_loss=3.3271 val_acc=0.1016
+  iter1 epoch1: loss=0.6103 acc=0.8873 val_loss=0.6825 val_acc=0.8730
+  iter1 epoch2: loss=0.6012 acc=0.8875 val_loss=0.6779 val_acc=0.8733
+  iter1 epoch3: loss=0.6000 acc=0.8874 val_loss=0.6836 val_acc=0.8732
+чекпойнты сохранены в checkpoints/gop20_r1
+ELAPSED 878.037
+DONE Fri Dec 18 18:40:18 UTC 2026

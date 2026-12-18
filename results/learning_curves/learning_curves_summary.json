@@ -1,0 +1,68 @@
+[
+  {
+    "run": "ctc100_l2",
+    "method": "ctc",
+    "params": "2205736",
+    "epochs_logged": 3,
+    "best_val_per": 0.2246,
+    "best_epoch": 3,
+    "last_loss": 0.6812,
+    "run_elapsed_s": 1398.818
+  },
+  {
+    "run": "ctc20_l2",
+    "method": "ctc",
+    "params": "2205736",
+    "epochs_logged": 3,
+    "best_val_per": 0.3415,
+    "best_epoch": 3,
+    "last_loss": 1.0997,
+    "run_elapsed_s": 396.953
+  },
+  {
+    "run": "ctc50_l2",
+    "method": "ctc",
+    "params": "2205736",
+    "epochs_logged": 1,
+    "best_val_per": 0.3621,
+    "best_epoch": 1,
+    "last_loss": 2.3755,
+    "run_elapsed_s": ""
+  },
+  {
+    "run": "gop20_r0",
+    "method": "gop",
+    "params": "126248",
+    "epochs_logged": 3,
+    "best_val_acc": 0.1019,
+    "best_iteration": 0,
+    "best_epoch": 2,
+    "last_loss": 3.3242,
+    "last_val_acc": 0.1016,
+    "run_elapsed_s": 243.705
+  },
+  {
+    "run": "gop20_r1",
+    "method": "gop",
+    "params": "126248",
+    "epochs_logged": 6,
+    "best_val_acc": 0.8733,
+    "best_iteration": 1,
+    "best_epoch": 2,
+    "last_loss": 0.6,
+    "last_val_acc": 0.8732,
+    "run_elapsed_s": 878.037
+  },
+  {
+    "run": "gop20_r2",
+    "method": "gop",
+    "params": "126248",
+    "epochs_logged": 9,
+    "best_val_acc": 0.8962,
+    "best_iteration": 2,
+    "best_epoch": 2,
+    "last_loss": 0.5066,
+    "last_val_acc": 0.8962,
+    "run_elapsed_s": 1521.56
+  }
+]

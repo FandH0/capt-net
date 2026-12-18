@@ -215,17 +215,23 @@ def split_truth_folds(truths: list[GroundTruth]) -> list[dict]:
 
 
 def _norm_l2arctic_phone(token: str) -> str | None:
-    """Нормализует метку фонемы L2-ARCTIC: убирает ударение и ``*``.
+    """Нормализует метку фонемы L2-ARCTIC: убирает ударение, ``*`` и мусор.
 
     Возвращает ``None`` для тишины (``sil``), неизвестного звука (``err``)
     и пустых меток. Например: ``"AH0" -> "AH"``, ``"AO*" -> "AO"``.
+
+    В реальных TextGrid-файлах L2-ARCTIC встречаются опечатки аннотаторов
+    (``ER)``, ``D_``, ``W\\```, ``AH)``, ``V8``) и аллофон ``AX``. Чистим
+    токен до букв ARPABET и сводим ``AX`` к ``AH`` из нашего инвентаря.
     """
-    t = token.strip()
+    t = token.strip().upper()
     if not t or t.lower() in {"sil", "sp", "spn", "err"}:
         return None
-    t = t.upper().rstrip("*").rstrip("012").rstrip("*")
+    t = re.sub(r"[^A-Z]", "", t)
     if not t or t.lower() in {"sil", "sp", "spn", "err"}:
         return None
+    if t == "AX":
+        t = "AH"
     return t
 
 

@@ -1,0 +1,9 @@
+START Fri Dec 18 18:25:40 UTC 2026
+обучение: 5879 высказываний, 7200390 кадров
+модель: input=39 hidden=[256, 256] classes=40 context=2 params=126248 device=cuda
+  iter0 epoch1: loss=3.3349 acc=0.1016 val_loss=3.3296 val_acc=0.1018
+  iter0 epoch2: loss=3.3267 acc=0.1018 val_loss=3.3270 val_acc=0.1019
+  iter0 epoch3: loss=3.3242 acc=0.1021 val_loss=3.3271 val_acc=0.1016
+чекпойнты сохранены в checkpoints/gop20_r0
+ELAPSED 243.705
+DONE Fri Dec 18 18:29:43 UTC 2026

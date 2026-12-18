@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 
@@ -45,6 +46,7 @@ def main() -> int:
     p.add_argument("--checkpoint", required=True)
     p.add_argument("--cmudict", required=True)
     p.add_argument("--variant", default="lpr", choices=["posterior", "lpr", "lpr_freq"])
+    p.add_argument("--priors", default="", help="JSON с частотами фонем (для lpr_freq)")
     p.add_argument("--threshold", type=float, default=None,
                    help="порог GOP; пусто — 0.0 для lpr, 0.5 для posterior")
     args = p.parse_args()
@@ -68,7 +70,16 @@ def main() -> int:
         threshold = args.threshold
     else:
         threshold = 0.5 if args.variant == "posterior" else 0.0
-    gop_cfg = GopConfig(variant=args.variant, threshold=threshold)
+    priors = None
+    if args.priors:
+        pri = json.load(open(args.priors, encoding="utf-8"))
+        priors = pri.get("priors", pri)
+    if args.variant == "lpr_freq" and not priors:
+        p.error("для --variant lpr_freq нужен --priors")
+    gop_cfg = GopConfig(
+        variant=args.variant, threshold=threshold,
+        priors=priors if args.variant == "lpr_freq" else None,
+    )
 
     def predict(phrase: str, audio) -> tuple:
         if audio is None:

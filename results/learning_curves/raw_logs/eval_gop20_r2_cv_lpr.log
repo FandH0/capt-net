@@ -1,0 +1,11 @@
+START Fri Dec 18 18:51:12 UTC 2026
+fold0: threshold=-2.1975 F1=0.1803
+fold1: threshold=-2.1975 F1=0.2597
+fold2: threshold=-2.0268 F1=0.1821
+fold3: threshold=-2.1975 F1=0.2690
+fold4: threshold=-2.1975 F1=0.2663
+fold5: threshold=-2.2119 F1=0.3784
+F1 (mean±std) = 0.2560 ± 0.0664
+результаты сохранены в results/gop20_r2_cv_lpr.json
+ELAPSED 258.508
+DONE Fri Dec 18 18:55:31 UTC 2026
