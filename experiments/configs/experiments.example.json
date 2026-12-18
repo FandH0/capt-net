@@ -1,0 +1,59 @@
+{
+  "jobs": [
+    {
+      "name": "gop_cv_lpr",
+      "method": "gop",
+      "checkpoint": "checkpoints/gop/best.pt",
+      "cache": "data/cache/logmel80_v1",
+      "dataset": "l2arctic",
+      "folds": "experiments/truth/folds",
+      "variant": "lpr",
+      "out": "results/gop_cv_lpr.json"
+    },
+    {
+      "name": "ctc_cv",
+      "method": "ctc",
+      "checkpoint": "checkpoints/ctc/epoch3.pt",
+      "cache": "data/cache/logmel80_v1",
+      "dataset": "l2arctic",
+      "folds": "experiments/truth/folds",
+      "out": "results/ctc_cv.json"
+    },
+    {
+      "name": "gop_lpr_fold0",
+      "method": "gop",
+      "checkpoint": "checkpoints/gop/best.pt",
+      "cache": "data/cache/logmel80_v1",
+      "dataset": "l2arctic",
+      "truth": "experiments/truth/folds/fold0_test.csv",
+      "threshold_truth": "experiments/truth/folds/fold0_train.csv",
+      "variant": "lpr",
+      "select_threshold": true,
+      "out": "results/gop_lpr_fold0.json"
+    },
+    {
+      "name": "gop_posterior_fold0",
+      "method": "gop",
+      "checkpoint": "checkpoints/gop/best.pt",
+      "cache": "data/cache/logmel80_v1",
+      "dataset": "l2arctic",
+      "truth": "experiments/truth/folds/fold0_test.csv",
+      "threshold_truth": "experiments/truth/folds/fold0_train.csv",
+      "variant": "posterior",
+      "select_threshold": true,
+      "out": "results/gop_posterior_fold0.json"
+    },
+    {
+      "name": "gop_lpr_freq_fold0",
+      "method": "gop",
+      "checkpoint": "checkpoints/gop/best.pt",
+      "cache": "data/cache/logmel80_v1",
+      "dataset": "l2arctic",
+      "truth": "experiments/truth/folds/fold0_test.csv",
+      "threshold_truth": "experiments/truth/folds/fold0_train.csv",
+      "variant": "lpr_freq",
+      "select_threshold": true,
+      "out": "results/gop_lpr_freq_fold0.json"
+    }
+  ]
+}

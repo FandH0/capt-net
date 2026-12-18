@@ -75,4 +75,9 @@ uv run python scripts/train_gop.py --cache data/cache/logmel80_v1 --train train2
 uv run python scripts/eval_gop.py --checkpoint checkpoints/gop/best.pt --cache data/cache/logmel80_v1 --name l2arctic --truth experiments/truth/folds/fold0_test.csv --variant lpr --select-threshold --threshold-truth experiments/truth/folds/fold0_train.csv --out results/gop_fold0.json
 ```
 
+Во время обучения печатаются `loss`/`acc`, а при `--val` — `val_loss`/`val_acc`
+по Витерби-разметке, построенной текущей моделью до обучения итерации
+(метрика согласованности). `best.pt` — лучший чекпойнт по `val_acc` (или по
+train accuracy, если `--val` не задан).
+
 Полный список аргументов — в [scripts.md](scripts.md).

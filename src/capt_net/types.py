@@ -74,6 +74,9 @@ class GroundTruth:
     utt_id: str = ""
     """Идентификатор высказывания (для сопоставления с кешем признаков)."""
 
+    insertions: list[str | None] = field(default_factory=list)
+    """Лишние звуки (вставки) в записи; ``None`` — звук не опознан."""
+
     def __post_init__(self) -> None:
         n = len(self.phonemes)
         if len(self.is_error) != n:

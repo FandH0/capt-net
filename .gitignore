@@ -40,3 +40,11 @@ flagged/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ---------- Материалы к защите и личные инструкции (локально, не в git) ----------
+docs/presentation.md
+docs/speech.md
+docs/training.md
+presentation/
+speech/
+defense/

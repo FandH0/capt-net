@@ -38,5 +38,5 @@ mispronunciation detection and diagnosis).
   оценка), CMUdict (ожидаемые фонемы).
 - **Оценка**: кросс-валидация по родному языку (L1), 6 фолдов
   (leave-one-L1-group-out); метрики — precision, recall, F1, точность диагноза.
-- **Запуск**: `uv sync` → `python scripts/selfcheck.py` (52 проверки чистой
+- **Запуск**: `uv sync` → `python scripts/selfcheck.py` (57 проверок чистой
   логики на numpy) → обучение/оценка → `python app/app.py`.

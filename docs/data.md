@@ -70,12 +70,14 @@ data/cache/logmel80_v1/
 CSV со столбцами:
 
 ```
-utt_id,phones,is_error,actual,l1,speaker
+utt_id,phones,is_error,actual,insertions,l1,speaker
 ```
 
 - `phones` — ожидаемые фонемы через пробел.
 - `is_error` — `0/1` через пробел (была ли ошибка на позиции).
 - `actual` — что прозвучало через пробел (`.` — неизвестно/ошибки нет).
+- `insertions` — лишние звуки через пробел (`.` — неизвестно; столбец
+  необязателен при чтении старых файлов).
 
 Чтение/запись: `read_truth_manifest` / `write_truth_manifest`.
 Адаптер из аннотаций L2-ARCTIC: `parse_l2arctic_annotation(path)` читает
@@ -84,6 +86,19 @@ TextGrid (тир `phones`) из `annotation/` корпуса. Метки: обы
 звук не опознан, `*` — отклонение); `CPL,sil,d` — пропуск; `sil,PPL,a` —
 вставка. Возвращает `L2ArcticAnnotation(phonemes, is_error, actual,
 insertions)`. Ядро без TextGrid — `parse_l2arctic_labels(labels)`.
+
+## Загрузчики корпусов
+
+| Корпус | Функции | Скрипт подготовки |
+|---|---|---|
+| LibriSpeech | `iter_librispeech(root, subset)` | `scripts/prepare_librispeech.py` |
+| CMU ARCTIC | `iter_cmu_arctic(root)` | `scripts/prepare_cmu_arctic.py` |
+| L2-ARCTIC | `iter_l2arctic(root, annotated_only=...)`, `read_l2arctic_truth(root)` | `scripts/prepare_l2arctic.py` |
+
+`L2ARCTIC_L1` — карта 24 кодов дикторов на 6 групп родных языков (arabic,
+mandarin, hindi, korean, spanish, vietnamese). `utt_id` в L2-ARCTIC —
+`<speaker>_<utt>`, в CMU ARCTIC — `<speaker>-<utt>` (по умолчанию), чтобы не
+было коллизий между дикторами.
 
 ## Фолды по L1
 

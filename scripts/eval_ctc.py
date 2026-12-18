@@ -2,11 +2,7 @@
 
 Пример::
 
-    uv run python scripts/eval_ctc.py \
-        --checkpoint checkpoints/ctc/epoch3.pt \
-        --cache data/cache/logmel80_v1 --name l2arctic \
-        --truth experiments/truth/l2arctic_fold0.csv \
-        --out results/ctc_fold0.json
+    uv run python scripts/eval_ctc.py --checkpoint checkpoints/ctc/epoch3.pt --cache data/cache/logmel80_v1 --name l2arctic --truth experiments/truth/l2arctic_fold0.csv --out results/ctc_fold0.json
 """
 from __future__ import annotations
 
@@ -22,12 +18,9 @@ import torch
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
-from capt_net import recognize  # noqa: E402
-from capt_net.config import FeatureConfig  # noqa: E402
 from capt_net.datasets import read_truth_manifest  # noqa: E402
 from capt_net.evaluate import evaluate, evaluate_many, pool_per_phoneme  # noqa: E402
-from capt_net.features import frame_features  # noqa: E402
-from capt_net.models import PhonemeCTC  # noqa: E402
+from capt_net.inference_ctc import answer_from_logmel, load_checkpoint  # noqa: E402
 
 
 def load_cache_map(cache_dir: str, name: str) -> dict[str, str]:
@@ -36,14 +29,6 @@ def load_cache_map(cache_dir: str, name: str) -> dict[str, str]:
         for r in csv.DictReader(f):
             rows[r["utt_id"]] = r["npy"]
     return rows
-
-
-@torch.no_grad()
-def decode_logmel(model, logmel, cfg, device) -> list[str]:
-    feats = frame_features(logmel, cfg)
-    x = torch.from_numpy(feats).unsqueeze(0).to(device)
-    logp = torch.log_softmax(model(x)[0], dim=1).cpu().numpy()
-    return recognize.greedy_decode(logp)
 
 
 def main() -> int:
@@ -57,11 +42,7 @@ def main() -> int:
     args = p.parse_args()
 
     device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
-    ckpt = torch.load(args.checkpoint, map_location=device)
-    model = PhonemeCTC(ckpt["input_dim"], ckpt["hidden"], ckpt["num_classes"], ckpt["num_layers"])
-    model.load_state_dict(ckpt["model_state"])
-    model.to(device).eval()
-    cfg = FeatureConfig.from_dict(ckpt["feature_config"])
+    model, cfg = load_checkpoint(args.checkpoint, device)
 
     cache_map = load_cache_map(args.cache, args.name)
     truths = read_truth_manifest(args.truth)
@@ -72,8 +53,7 @@ def main() -> int:
         if t.utt_id not in cache_map:
             continue
         logmel = np.load(os.path.join(args.cache, cache_map[t.utt_id]))
-        recognized = decode_logmel(model, logmel, cfg, device)
-        ans = recognize.build_answer_from_chains(t.phonemes, recognized)
+        ans = answer_from_logmel(model, logmel, t.phonemes, cfg, device)
         pairs.append((ans, t))
         per_utterance.append(evaluate(ans, t))
 

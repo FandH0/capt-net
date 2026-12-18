@@ -136,6 +136,16 @@ def main() -> int:
     m2 = evaluate.evaluate(ans2, truth)
     check("fp посчитан", m2["fp"] == 1 and m2["tp"] == 1, str(m2))
 
+    # Вставки: способ 2 вернул лишний звук "S", в эталоне он тоже есть.
+    truth_ins = GroundTruth(phonemes=["IY"], is_error=[False], actual=[None],
+                            insertions=["S"], l1="ru")
+    ans_ins2 = Answer(verdicts=[PhonemeVerdict("IY", False, 1.0)], insertions=["S"])
+    m_ins = evaluate.evaluate(ans_ins2, truth_ins)
+    check("вставка TP", m_ins["ins_tp"] == 1 and m_ins["tp"] == 1 and m_ins["f1"] == 1.0, str(m_ins))
+    ans_no_ins = Answer(verdicts=[PhonemeVerdict("IY", False, 1.0)], insertions=[])
+    m_no_ins = evaluate.evaluate(ans_no_ins, truth_ins)
+    check("пропущенная вставка = FN", m_no_ins["fn"] == 1 and m_no_ins["ins_fn"] == 1, str(m_no_ins))
+
     print("== select_threshold ==")
     thr, f1 = gop.select_threshold([0.9, 0.95, 0.1, 0.2, 0.8], [False, False, True, True, False])
     check("threshold подобрался", isinstance(thr, float) and f1 == 1.0, f"{thr=} {f1=}")
@@ -156,6 +166,12 @@ def main() -> int:
     tf = datasets.split_truth_folds(truths_fold)
     check("split_truth_folds 6 фолдов", len(tf) == 6, str(len(tf)))
     check("split_truth_folds 4/20", all(len(f["test"]) == 4 and len(f["train"]) == 20 for f in tf))
+    check("L2ARCTIC_L1", len(datasets.L2ARCTIC_L1) == 24
+          and len(set(datasets.L2ARCTIC_L1.values())) == 6)
+    check("cmu_arctic_speaker", datasets.cmu_arctic_speaker("cmu_us_bdl_arctic") == "bdl")
+    utt_id_cmu, text_cmu = datasets.parse_cmu_arctic_data_line('( arctic_a0001 "hello world" )')
+    check("txt.done.data", utt_id_cmu == "arctic_a0001" and text_cmu == "hello world",
+          f"{utt_id_cmu=} {text_cmu=}")
 
     print("== truth ==")
     ann = datasets.parse_l2arctic_labels(
@@ -209,7 +225,7 @@ item []:
               and ann2.actual == [None, "AO"], str(ann2))
 
     gt = GroundTruth(phonemes=["IY", "T"], is_error=[True, False], actual=["IH", None],
-                     l1="ru", speaker="s1", utt_id="u1")
+                     insertions=["S", None], l1="ru", speaker="s1", utt_id="u1")
     pth = os.path.join(REPO, "_tmp_truth.csv")
     try:
         datasets.write_truth_manifest(pth, [gt])
@@ -219,7 +235,8 @@ item []:
             os.remove(pth)
     check("truth manifest round-trip",
           back[0].utt_id == "u1" and back[0].is_error == [True, False]
-          and back[0].actual == ["IH", None], str(back[0]))
+          and back[0].actual == ["IH", None]
+          and back[0].insertions == ["S", None], str(back[0]))
 
     pp = evaluate.pool_per_phoneme([
         {"per_phoneme": {"IH": {"tp": 1, "fp": 0, "fn": 0, "diag_correct": 1, "diag_total": 1}}},

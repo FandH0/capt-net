@@ -27,11 +27,13 @@
 
 ## Как это запускается
 
-- **Э1/Э2** — `run_cv.py` для способа 1; для способа 2 — прогон `eval_ctc.py`
-  по каждому фолду (среднее/разброс считаются вручную или доп. скриптом).
+- **Э1/Э2** — `run_cv.py` (способ 1) и `run_cv_ctc.py` (способ 2): F1 mean±std
+  по 6 фолдам. Запуск набора — `run_experiments.py`, сводка —
+  `aggregate_results.py`.
 - **Э3** — разбор `per_phoneme` из JSON-результатов `eval_gop.py`/`eval_ctc.py`.
 - **Э4** — `eval_gop.py --variant posterior|lpr|lpr_freq`.
-- **Э5** — пороги по фонемам (`GopConfig.per_phoneme`) против общего порога.
+- **Э5** — пороги по фонемам (`GopConfig.per_phoneme`) против общего порога;
+  CLI-скрипт `eval_gop.py` сейчас подбирает/принимает только общий порог.
 - **Э6–Э8** — меняются параметры `train_gop.py` (`--hidden`, признаки в
   `FeatureConfig`, `--realign`).
 - **Э9** — `train_ctc.py --train ... --hidden ... --layers ...`.
@@ -44,5 +46,7 @@
 |---|---|---|---|---|---|---|
 | … | У1 | Э4 | LPR лучше чистой вероятности | variant=lpr, MLP 256×256 | F1=… | подтверждено/нет |
 
-Рекомендуемая папка: `experiments/journal.md` (или таблица/CSV). Фиксируйте
-случайное зерно (`--seed`) для воспроизводимости.
+Журнал — `experiments/journal.md` (шаблон уже создан). Каталог `experiments/`
+описан в `experiments/README.md`; там же пример конфига для
+`run_experiments.py`. Фиксируйте случайное зерно (`--seed`) для
+воспроизводимости.

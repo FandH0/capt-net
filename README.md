@@ -36,7 +36,7 @@ uv sync
 
 ```bash
 uv run python scripts/check_env.py      # torch / CUDA / numpy / librosa
-uv run python scripts/selfcheck.py      # 52 проверки чистой логики на numpy
+uv run python scripts/selfcheck.py      # 57 проверок чистой логики на numpy
 ```
 
 ## Структура репозитория
@@ -45,24 +45,23 @@ uv run python scripts/selfcheck.py      # 52 проверки чистой ло�
 capt-net/
   pyproject.toml, uv.lock      # зависимости и точные версии
   src/capt_net/
-    types.py        # общий формат ответа + разметка ошибок
-    config.py       # FeatureConfig (параметры признаков)
-    lexicon.py      # ARPABET (39 фонем + SIL) и CMUdict
-    features.py     # log-mel/MFCC/Δ/CMVN (чистый numpy) + кеш float16
-    datasets.py     # манифесты, LibriSpeech, фолды по L1, разметка ошибок
-    align.py        # uniform (flat start) + Витерби
-    gop.py          # GOP (3 варианта), диагноз, пороги
-    recognize.py    # CTC: декодирование + Левенштейн -> ответ
-    evaluate.py     # общий модуль оценки (F1/точность диагноза)
-    inference.py    # загрузка чекпойнта + инференс способа 1
-    models/         # mlp.py, bilstm.py, ctc.py
-  scripts/
-    selfcheck.py, check_env.py
-    build_cache.py       # кеширование log-mel
-    train_gop.py, eval_gop.py, run_cv.py     # способ 1
-    train_ctc.py, eval_ctc.py                # способ 2
-    prepare_folds.py     # разбиение разметки на фолды по L1
+    types.py         # общий формат ответа + разметка ошибок
+    config.py        # FeatureConfig (параметры признаков)
+    lexicon.py       # ARPABET (39 фонем + SIL) и CMUdict
+    features.py      # log-mel/MFCC/Δ/CMVN (чистый numpy) + кеш float16
+    datasets.py      # манифесты, загрузчики корпусов, фолды по L1, разметка
+    align.py         # uniform (flat start) + Витерби
+    gop.py           # GOP (3 варианта), диагноз, пороги
+    recognize.py     # CTC: декодирование + Левенштейн -> ответ
+    evaluate.py      # общий модуль оценки (F1/точность диагноза/вставки)
+    inference.py     # загрузка чекпойнта + инференс способа 1
+    inference_ctc.py # загрузка чекпойнта + инференс способа 2
+    models/          # mlp.py, bilstm.py, ctc.py
+  scripts/           # selfcheck, smoke_torch, build_cache, prepare_*, train_*, eval_*, run_cv*, run_experiments, aggregate_results
   app/app.py         # веб-тренажёр на Gradio
+  experiments/       # манифесты, разметка, фолды, конфиги, журнал
+  results/           # JSON-метрики экспериментов (в git)
+  docs/              # документация
 ```
 
 ## Подготовка данных
@@ -72,14 +71,15 @@ capt-net/
 1. Скачайте корпуса на локальный SSD (вне git): LibriSpeech `train-clean-100` и
    `dev-clean`, CMU ARCTIC (`bdl`, `slt`, `clb`, `rms`), L2-ARCTIC, `cmudict.dict`.
 
-2. Соберите CSV-манифест (столбцы `utt_id,wav_path,text,speaker,l1,phones`).
-   Для LibriSpeech есть готовый генератор:
+2. Соберите манифесты (и разметку для L2-ARCTIC):
 
-   ```python
-   from capt_net.datasets import iter_librispeech, write_manifest
-   write_manifest("experiments/manifests/train100.csv",
-                  iter_librispeech("data/raw", "train-clean-100"))
+   ```bash
+   uv run python scripts/prepare_librispeech.py --root data/raw --subset train-clean-100 --manifest-out experiments/manifests/train100.csv
+   uv run python scripts/prepare_cmu_arctic.py --root data/raw/CMU_ARCTIC --manifest-out experiments/manifests/cmu_arctic.csv
+   uv run python scripts/prepare_l2arctic.py --root data/raw/L2-ARCTIC --manifest-out experiments/manifests/l2arctic.csv --truth-out experiments/truth/l2arctic.csv
    ```
+
+   Полный CMUdict лежит в `data/raw/cmudict.dict` (https://github.com/cmusphinx/cmudict).
 
 3. Кешируйте log-mel (в `data/cache/logmel80_v1/`):
 
@@ -106,13 +106,16 @@ uv run python scripts/run_cv.py --checkpoint checkpoints/gop/best.pt --cache dat
 uv run python scripts/train_ctc.py --cache data/cache/logmel80_v1 --train train20h --val dev_clean --cmudict data/raw/cmudict.dict --hidden 256 --layers 2 --epochs 3 --out checkpoints/ctc
 
 uv run python scripts/eval_ctc.py --checkpoint checkpoints/ctc/epoch3.pt --cache data/cache/logmel80_v1 --name l2arctic --truth experiments/truth/l2arctic_fold0.csv --out results/ctc_fold0.json
+
+uv run python scripts/run_cv_ctc.py --checkpoint checkpoints/ctc/epoch3.pt --cache data/cache/logmel80_v1 --name l2arctic --folds experiments/truth/folds --out results/ctc_cv.json
 ```
 
 ## Разметка ошибок и фолды
 
-Разметка ошибок — CSV `utt_id,phones,is_error,actual,l1,speaker`:
+Разметка ошибок — CSV `utt_id,phones,is_error,actual,insertions,l1,speaker`:
 `phones` — ожидаемые фонемы через пробел, `is_error` — `0/1` через пробел,
-`actual` — что прозвучало (`.` — неизвестно). Разбиение на фолды по L1:
+`actual` — что прозвучало (`.` — неизвестно), `insertions` — лишние звуки
+через пробел (`.` — неизвестно). Разбиение на фолды по L1:
 
 ```bash
 uv run python scripts/prepare_folds.py --truth experiments/truth/l2arctic.csv --out experiments/truth/folds
@@ -120,6 +123,17 @@ uv run python scripts/prepare_folds.py --truth experiments/truth/l2arctic.csv --
 
 Адаптер из аннотаций L2-ARCTIC — `capt_net.datasets.parse_l2arctic_annotation`
 (TextGrid, тир `phones`: `CPL,PPL,s`, `CPL,sil,d`, `sil,PPL,a`; см. `docs/data.md`).
+
+## Эксперименты
+
+Манифесты, разметка, фолды, конфиги и журнал — в `experiments/`
+(см. `experiments/README.md` и `docs/experiments.md`). Запуск набора оценок и
+сводная таблица:
+
+```bash
+uv run python scripts/run_experiments.py --config experiments/configs/experiments.example.json
+uv run python scripts/aggregate_results.py --results-dir results --out results/summary.md
+```
 
 ## Веб-тренажёр
 

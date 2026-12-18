@@ -5,13 +5,31 @@
 и точность диагноза: в целом, по фонемам и по родному языку (L1).
 
 Один и тот же модуль используется для обоих способов — это условие честной
-оценки из плана.
+оценки из плана. Вставки (``Answer.insertions`` / ``GroundTruth.insertions``)
+входят в общие precision/recall/F1 и отдельно считаются в
+``insertion_precision``/``insertion_recall``/``insertion_f1``. Вставки
+сопоставляются по составу (мультимножеству), без учёта позиции.
 """
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from .types import Answer, GroundTruth
+
+
+def _insertion_counts(predicted: list[str], truth: list[str | None]) -> tuple[int, int, int]:
+    """Сопоставляет предсказанные вставки с эталонными (мультимножество).
+
+    Эталонная вставка с неизвестной фонемой (``None``) может соответствовать
+    любой оставшейся предсказанной вставке. Возвращает ``(tp, fp, fn)``.
+    """
+    true_known = Counter(x for x in truth if x is not None)
+    pred_counts = Counter(predicted)
+    tp_known = sum(min(n, pred_counts.get(phone, 0)) for phone, n in true_known.items())
+    unknown_true = sum(1 for x in truth if x is None)
+    tp_unknown = min(unknown_true, max(0, len(predicted) - tp_known))
+    tp = tp_known + tp_unknown
+    return tp, len(predicted) - tp, len(truth) - tp
 
 
 def evaluate(predicted: Answer, truth: GroundTruth) -> dict:
@@ -47,10 +65,20 @@ def evaluate(predicted: Answer, truth: GroundTruth) -> dict:
             fn += 1
             per_phone[expected]["fn"] += 1
 
+    # Вставки (ошибки добавления) — в общие метрики и отдельно.
+    ins_tp, ins_fp, ins_fn = _insertion_counts(predicted.insertions, truth.insertions)
+    tp += ins_tp
+    fp += ins_fp
+    fn += ins_fn
+
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
     diag_acc = diag_correct / diag_total if diag_total else 0.0
+
+    ins_precision = ins_tp / (ins_tp + ins_fp) if ins_tp + ins_fp else 0.0
+    ins_recall = ins_tp / (ins_tp + ins_fn) if ins_tp + ins_fn else 0.0
+    ins_f1 = 2 * ins_precision * ins_recall / (ins_precision + ins_recall) if ins_precision + ins_recall else 0.0
 
     return {
         "tp": int(tp),
@@ -62,6 +90,12 @@ def evaluate(predicted: Answer, truth: GroundTruth) -> dict:
         "diagnosis_accuracy": diag_acc,
         "diag_correct": int(diag_correct),
         "diag_total": int(diag_total),
+        "ins_tp": int(ins_tp),
+        "ins_fp": int(ins_fp),
+        "ins_fn": int(ins_fn),
+        "insertion_precision": ins_precision,
+        "insertion_recall": ins_recall,
+        "insertion_f1": ins_f1,
         "per_phoneme": dict(per_phone),
     }
 
@@ -73,15 +107,25 @@ def pool(results: list[dict]) -> dict:
     fn = sum(r["fn"] for r in results)
     diag_correct = sum(r.get("diag_correct", 0) for r in results)
     diag_total = sum(r.get("diag_total", 0) for r in results)
+    ins_tp = sum(r.get("ins_tp", 0) for r in results)
+    ins_fp = sum(r.get("ins_fp", 0) for r in results)
+    ins_fn = sum(r.get("ins_fn", 0) for r in results)
 
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
     diag_acc = diag_correct / diag_total if diag_total else 0.0
+    ins_precision = ins_tp / (ins_tp + ins_fp) if ins_tp + ins_fp else 0.0
+    ins_recall = ins_tp / (ins_tp + ins_fn) if ins_tp + ins_fn else 0.0
+    ins_f1 = 2 * ins_precision * ins_recall / (ins_precision + ins_recall) if ins_precision + ins_recall else 0.0
     return {
         "tp": int(tp), "fp": int(fp), "fn": int(fn),
         "precision": precision, "recall": recall, "f1": f1,
         "diagnosis_accuracy": diag_acc,
+        "ins_tp": int(ins_tp), "ins_fp": int(ins_fp), "ins_fn": int(ins_fn),
+        "insertion_precision": ins_precision,
+        "insertion_recall": ins_recall,
+        "insertion_f1": ins_f1,
     }
 
 

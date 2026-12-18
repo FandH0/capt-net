@@ -121,6 +121,22 @@ def frame_accuracy(model, feats, y, device, batch: int = 4096) -> float:
     return correct / len(y)
 
 
+@torch.no_grad()
+def frame_loss(model, feats, y, device, batch: int = 4096) -> float:
+    """Кросс-энтропия на кадрах (для валидации)."""
+    model.eval()
+    x = torch.from_numpy(feats).to(device)
+    yt = torch.from_numpy(y).to(device)
+    criterion = torch.nn.CrossEntropyLoss()
+    total = 0.0
+    n = 0
+    for i in range(0, x.shape[0], batch):
+        logits = model(x[i:i + batch])
+        total += float(criterion(logits, yt[i:i + batch])) * logits.shape[0]
+        n += logits.shape[0]
+    return total / max(1, n)
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--cache", required=True)
@@ -148,13 +164,11 @@ def main() -> int:
     cfg, feats_list, phones_list, utt_ids = build_features(args.cache, args.train, cmudict)
     print(f"обучение: {len(feats_list)} высказываний, {sum(len(f) for f in feats_list)} кадров")
 
-    val_feats = None
-    val_labels = None
+    v_feats_list: list[np.ndarray] = []
+    v_phones_list: list[list[int]] = []
     if args.val:
         _, v_feats_list, v_phones_list, _ = build_features(args.cache, args.val, cmudict)
-        if v_feats_list:
-            val_feats = np.concatenate(v_feats_list)
-            val_labels = np.concatenate(flat_start_labels(v_feats_list, v_phones_list))
+    val_feats = np.concatenate(v_feats_list) if v_feats_list else None
 
     input_dim = feats_list[0].shape[1]
     num_classes = len(lexicon.ALL_PHONES)
@@ -163,7 +177,15 @@ def main() -> int:
           f"context={args.context} params={count_parameters(model)} device={device}")
 
     os.makedirs(args.out, exist_ok=True)
+    best_score = float("-inf")
+    best_state = None
     for it in range(args.realign + 1):
+        val_labels = None
+        if v_feats_list:
+            # метки валидации — Витерби по текущей модели (до обучения итерации)
+            val_labels = np.concatenate(
+                flat_start_labels(v_feats_list, v_phones_list, model if it > 0 else None, device)
+            )
         labels_list = flat_start_labels(feats_list, phones_list, model if it > 0 else None, device)
         x = np.concatenate(feats_list)
         y = np.concatenate(labels_list)
@@ -176,10 +198,16 @@ def main() -> int:
             loss = train_epoch(model, loader, optimizer, criterion, device)
             acc = frame_accuracy(model, x, y, device)
             val_str = ""
-            if val_feats is not None:
+            score = acc
+            if val_feats is not None and val_labels is not None:
                 val_acc = frame_accuracy(model, val_feats, val_labels, device)
-                val_str = f" val_acc={val_acc:.4f}"
+                val_loss = frame_loss(model, val_feats, val_labels, device)
+                val_str = f" val_loss={val_loss:.4f} val_acc={val_acc:.4f}"
+                score = val_acc
             print(f"  iter{it} epoch{epoch}: loss={loss:.4f} acc={acc:.4f}{val_str}", flush=True)
+            if score > best_score:
+                best_score = score
+                best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
 
         torch.save(
             {
@@ -194,9 +222,10 @@ def main() -> int:
             os.path.join(args.out, f"iter{it}.pt"),
         )
 
+    best_state_final = best_state if best_state is not None else model.state_dict()
     torch.save({"input_dim": input_dim, "hidden": hidden, "num_classes": num_classes,
                 "context": args.context, "phones": lexicon.ALL_PHONES,
-                "feature_config": cfg.to_dict(), "model_state": model.state_dict()},
+                "feature_config": cfg.to_dict(), "model_state": best_state_final},
                os.path.join(args.out, "best.pt"))
     print(f"чекпойнты сохранены в {args.out}")
     return 0

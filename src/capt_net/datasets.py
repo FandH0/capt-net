@@ -12,8 +12,10 @@ from __future__ import annotations
 
 import csv
 import os
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from .lexicon import sentence_to_phones
 from .types import GroundTruth
@@ -63,7 +65,9 @@ def read_manifest(path: str) -> list[Utterance]:
 
 
 def write_manifest(path: str, utterances: list[Utterance]) -> None:
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=MANIFEST_COLUMNS)
         writer.writeheader()
@@ -139,7 +143,7 @@ def l1_folds(speakers: list[str], l1_of: dict[str, str]) -> list[dict]:
 # --------------------------------------------------------------------------- #
 # Разметка ошибок (GroundTruth)
 # --------------------------------------------------------------------------- #
-TRUTH_COLUMNS = ["utt_id", "phones", "is_error", "actual", "l1", "speaker"]
+TRUTH_COLUMNS = ["utt_id", "phones", "is_error", "actual", "insertions", "l1", "speaker"]
 
 
 def read_truth_manifest(path: str) -> list[GroundTruth]:
@@ -147,7 +151,8 @@ def read_truth_manifest(path: str) -> list[GroundTruth]:
 
     Столбцы: ``utt_id``, ``phones`` (ожидаемые фонемы через пробел),
     ``is_error`` (``0/1`` через пробел), ``actual`` (фонемы через пробел,
-    ``.`` — неизвестно), ``l1``, ``speaker``.
+    ``.`` — неизвестно), ``insertions`` (лишние звуки через пробел, ``.`` —
+    неизвестно; столбец необязателен), ``l1``, ``speaker``.
     """
     truths: list[GroundTruth] = []
     with open(path, encoding="utf-8", newline="") as f:
@@ -155,6 +160,8 @@ def read_truth_manifest(path: str) -> list[GroundTruth]:
             phones = row["phones"].split()
             is_error = [x == "1" for x in row["is_error"].split()]
             actual = [None if x == "." else x for x in row["actual"].split()]
+            ins_raw = (row.get("insertions") or "").split()
+            insertions = [None if x == "." else x for x in ins_raw]
             truths.append(GroundTruth(
                 phonemes=phones,
                 is_error=is_error,
@@ -162,12 +169,15 @@ def read_truth_manifest(path: str) -> list[GroundTruth]:
                 l1=row.get("l1", "unknown"),
                 speaker=row.get("speaker", ""),
                 utt_id=row.get("utt_id", ""),
+                insertions=insertions,
             ))
     return truths
 
 
 def write_truth_manifest(path: str, truths: list[GroundTruth]) -> None:
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(TRUTH_COLUMNS)
@@ -177,6 +187,7 @@ def write_truth_manifest(path: str, truths: list[GroundTruth]) -> None:
                 " ".join(t.phonemes),
                 " ".join("1" if e else "0" for e in t.is_error),
                 " ".join("." if a is None else a for a in t.actual),
+                " ".join("." if x is None else x for x in t.insertions),
                 t.l1,
                 t.speaker,
             ])
@@ -307,3 +318,138 @@ def parse_l2arctic_annotation(path: str, tier_name: str = "phones") -> L2ArcticA
     и применяет :func:`parse_l2arctic_labels`.
     """
     return parse_l2arctic_labels(read_l2arctic_textgrid(path, tier_name))
+
+
+# --------------------------------------------------------------------------- #
+# Загрузчики корпусов: CMU ARCTIC и L2-ARCTIC
+# --------------------------------------------------------------------------- #
+L2ARCTIC_L1: dict[str, str] = {
+    "ABA": "arabic", "SKA": "arabic", "YBAA": "arabic", "ZHAA": "arabic",
+    "BWC": "mandarin", "LXC": "mandarin", "NCC": "mandarin", "TXHC": "mandarin",
+    "ASI": "hindi", "RRBI": "hindi", "SVBI": "hindi", "TNI": "hindi",
+    "HJK": "korean", "HKK": "korean", "YDCK": "korean", "YKWK": "korean",
+    "EBVS": "spanish", "ERMS": "spanish", "MBMPS": "spanish", "NJS": "spanish",
+    "HQTV": "vietnamese", "PNV": "vietnamese", "THV": "vietnamese", "TLV": "vietnamese",
+}
+"""Коды дикторов L2-ARCTIC -> группа родного языка (6 групп по 4 диктора)."""
+
+
+def cmu_arctic_speaker(dirname: str) -> str:
+    """``"cmu_us_bdl_arctic" -> "bdl"`` (если шаблон не подходит — имя как есть)."""
+    m = re.search(r"cmu_us_([a-z]+)_arctic", dirname)
+    return m.group(1) if m else dirname
+
+
+def parse_cmu_arctic_data_line(line: str) -> tuple[str, str] | None:
+    """Разбирает строку ``txt.done.data``: ``( arctic_a0001 "text" )``.
+
+    Возвращает ``(utt_id, text)`` или ``None`` для пустой/некорректной строки.
+    """
+    s = line.strip()
+    if not s:
+        return None
+    if s.startswith("("):
+        s = s[1:]
+    if s.endswith(")"):
+        s = s[:-1]
+    parts = s.strip().split(maxsplit=1)
+    if not parts:
+        return None
+    utt = parts[0].strip('"')
+    text = parts[1].strip().strip('"').replace('"', "") if len(parts) > 1 else ""
+    return utt, text
+
+
+def iter_cmu_arctic(root: str, *, prefixed_ids: bool = True) -> list[Utterance]:
+    """Собирает высказывания CMU ARCTIC (``cmu_us_<spk>_arctic``).
+
+    Ожидается стандартная раскладка: ``<speaker>/wav/*.wav`` и
+    ``<speaker>/(etc|wav)/txt.done.data``. ``utt_id`` по умолчанию
+    ``"<speaker>-<utt>"``, чтобы не было коллизий между дикторами.
+    """
+    rootp = Path(root)
+    out: list[Utterance] = []
+    data_files = sorted(rootp.rglob("txt.done.data"))
+    if not data_files:
+        raise FileNotFoundError(f"в {root} не найдены файлы txt.done.data (CMU ARCTIC)")
+    for data_file in data_files:
+        parent = data_file.parent
+        speaker_dir = parent.parent if parent.name in {"wav", "etc"} else parent
+        speaker = cmu_arctic_speaker(speaker_dir.name)
+        entries: dict[str, str] = {}
+        with open(data_file, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                parsed = parse_cmu_arctic_data_line(line)
+                if parsed:
+                    entries[parsed[0]] = parsed[1]
+        wav_dir = speaker_dir / "wav"
+        if not wav_dir.is_dir():
+            wav_dir = data_file.parent
+        for utt, text in entries.items():
+            wav = wav_dir / f"{utt}.wav"
+            if not wav.is_file():
+                continue
+            utt_id = f"{speaker}-{utt}" if prefixed_ids else utt
+            out.append(Utterance(utt_id=utt_id, wav_path=str(wav), text=text, speaker=speaker, l1="en"))
+    return out
+
+
+def iter_l2arctic(root: str, *, annotated_only: bool = False) -> list[Utterance]:
+    """Собирает высказывания L2-ARCTIC.
+
+    Ожидается раскладка ``<speaker>/{wav,transcript,annotation}/``.
+    ``utt_id`` — ``"<speaker>_<utt>"``; ``l1`` берётся из :data:`L2ARCTIC_L1`.
+    """
+    rootp = Path(root)
+    out: list[Utterance] = []
+    for speaker_dir in sorted(p for p in rootp.iterdir() if p.is_dir()):
+        wav_dir = speaker_dir / "wav"
+        if not wav_dir.is_dir():
+            continue
+        speaker = speaker_dir.name
+        l1 = L2ARCTIC_L1.get(speaker.upper(), "unknown")
+        ann_dir = speaker_dir / "annotation"
+        for wav in sorted(wav_dir.glob("*.wav")):
+            utt = wav.stem
+            if annotated_only and not (ann_dir / f"{utt}.TextGrid").is_file():
+                continue
+            text_file = speaker_dir / "transcript" / f"{utt}.txt"
+            text = text_file.read_text(encoding="utf-8").strip() if text_file.is_file() else ""
+            out.append(Utterance(
+                utt_id=f"{speaker}_{utt}",
+                wav_path=str(wav),
+                text=text,
+                speaker=speaker,
+                l1=l1,
+            ))
+    if not out:
+        raise FileNotFoundError(f"в {root} не найдены каталоги <speaker>/wav (L2-ARCTIC)")
+    return out
+
+
+def read_l2arctic_truth(root: str) -> list[GroundTruth]:
+    """Собирает разметку ошибок из ``<speaker>/annotation/*.TextGrid`` L2-ARCTIC."""
+    rootp = Path(root)
+    truths: list[GroundTruth] = []
+    for speaker_dir in sorted(p for p in rootp.iterdir() if p.is_dir()):
+        ann_dir = speaker_dir / "annotation"
+        if not ann_dir.is_dir():
+            continue
+        speaker = speaker_dir.name
+        l1 = L2ARCTIC_L1.get(speaker.upper(), "unknown")
+        for tg_path in sorted(ann_dir.iterdir()):
+            if tg_path.suffix.lower() != ".textgrid":
+                continue
+            ann = parse_l2arctic_annotation(str(tg_path))
+            if not ann.phonemes:
+                continue
+            truths.append(GroundTruth(
+                phonemes=ann.phonemes,
+                is_error=ann.is_error,
+                actual=ann.actual,
+                insertions=ann.insertions,
+                l1=l1,
+                speaker=speaker,
+                utt_id=f"{speaker}_{tg_path.stem}",
+            ))
+    return truths

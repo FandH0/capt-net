@@ -27,6 +27,7 @@ class GroundTruth:
     l1: str = "unknown"
     speaker: str = ""
     utt_id: str = ""
+    insertions: list[str | None] = []  # лишние звуки (None = не опознан)
 ```
 
 ## capt_net.config — конфигурация признаков
@@ -127,6 +128,10 @@ evaluate_many(pairs: list[tuple[Answer, GroundTruth]]) -> dict   # + per_l1
 pool_per_phoneme(results: list[dict]) -> dict
 ```
 
+`evaluate` возвращает `tp/fp/fn` (включая вставки), `precision/recall/f1`,
+`diagnosis_accuracy`, `ins_tp/ins_fp/ins_fn`, `insertion_precision/recall/f1`,
+`per_phoneme`.
+
 ## capt_net.datasets — загрузчики и разметка
 
 ```python
@@ -147,6 +152,12 @@ split_truth_folds(truths) -> list[dict]
 parse_l2arctic_annotation(path, tier_name="phones") -> L2ArcticAnnotation
 parse_l2arctic_labels(labels) -> L2ArcticAnnotation
 read_l2arctic_textgrid(path, tier_name="phones") -> list[str]
+iter_cmu_arctic(root, *, prefixed_ids=True) -> list[Utterance]
+iter_l2arctic(root, *, annotated_only=False) -> list[Utterance]
+read_l2arctic_truth(root) -> list[GroundTruth]
+cmu_arctic_speaker(dirname) -> str
+parse_cmu_arctic_data_line(line) -> tuple[str, str] | None
+L2ARCTIC_L1: dict[str, str]          # диктор -> L1 (24 диктора, 6 языков)
 
 @dataclass
 class L2ArcticAnnotation:
@@ -162,6 +173,14 @@ class L2ArcticAnnotation:
 load_checkpoint(path, device="cpu") -> (model, feature_config, phones, idx_to_phone)
 log_posteriors(model, feats, device, batch=4096) -> ndarray   # (T, C)
 answer_from_logmel(model, logmel, phonemes, feature_config, gop_config, device) -> Answer
+```
+
+## capt_net.inference_ctc — инференс способа 2 (CTC)
+
+```python
+load_checkpoint(path, device="cpu") -> (model, feature_config)
+decode_logmel(model, logmel, feature_config, device="cpu") -> list[str]
+answer_from_logmel(model, logmel, phonemes, feature_config, device="cpu") -> Answer
 ```
 
 ## capt_net.models — модели (PyTorch)

@@ -89,15 +89,17 @@ capt-net/
     config.py    # FeatureConfig
     lexicon.py   # ARPABET + CMUdict
     features.py  # признаки (numpy) + кеш
-    datasets.py  # манифесты, LibriSpeech, фолды, разметка
+    datasets.py  # манифесты, загрузчики корпусов, фолды, разметка
     align.py     # uniform + Витерби
     gop.py       # GOP, диагноз, пороги (способ 1)
     recognize.py # CTC-декод + Левенштейн (способ 2)
-    evaluate.py  # метрики
+    evaluate.py  # метрики (включая вставки)
     inference.py # загрузка чекпойнта + инференс способа 1
+    inference_ctc.py # загрузка чекпойнта + инференс способа 2
     models/      # mlp.py, bilstm.py, ctc.py
-  scripts/        # check_env, selfcheck, build_cache, train_*, eval_*, ...
+  scripts/        # check_env, selfcheck, smoke_torch, build_cache, prepare_*, train_*, eval_*, run_cv*, run_experiments, aggregate_results
   app/app.py      # веб-тренажёр на Gradio
-  experiments/    # (создаётся вами) конфиги, манифесты, результаты
+  experiments/    # манифесты, разметка, фолды, конфиги, журнал
+  results/        # JSON-метрики экспериментов (в git)
   docs/           # эта документация
 ```

@@ -9,16 +9,22 @@
 | Скрипт | Назначение |
 |---|---|
 | `check_env.py` | проверка torch/CUDA/numpy/librosa |
-| `selfcheck.py` | самопроверка чистой логики (52 проверки, без GPU) |
+| `selfcheck.py` | самопроверка чистой логики (57 проверок, без GPU) |
 | `smoke_torch.py` | smoke-тест torch-части на CPU (формы моделей, CTCLoss, инференс) |
 | `make_demo_checkpoint.py` | демо-чекпоинт способа 1 (случайные веса) для проверки UI |
 | `build_cache.py` | кеширование log-mel из манифеста |
 | `prepare_folds.py` | разбиение truth-манифеста на фолды по L1 |
+| `prepare_librispeech.py` | манифест из LibriSpeech |
+| `prepare_cmu_arctic.py` | манифест из CMU ARCTIC |
+| `prepare_l2arctic.py` | манифест и разметка из L2-ARCTIC |
 | `train_gop.py` | обучение способа 1 (flat start + MLP) |
 | `eval_gop.py` | оценка способа 1 на разметке ошибок |
 | `run_cv.py` | кросс-валидация способа 1 по L1 |
 | `train_ctc.py` | обучение способа 2 (BiLSTM + CTC) |
 | `eval_ctc.py` | оценка способа 2 на разметке ошибок |
+| `run_cv_ctc.py` | кросс-валидация способа 2 по L1 |
+| `run_experiments.py` | запуск набора оценок по JSON-конфигу |
+| `aggregate_results.py` | сводная Markdown-таблица по results/*.json |
 
 ## check_env.py
 
@@ -34,7 +40,7 @@ uv run python scripts/check_env.py
 uv run python scripts/selfcheck.py
 ```
 
-Без аргументов. `Итог: 52 ok, 0 fail` — всё хорошо.
+Без аргументов. `Итог: 57 ok, 0 fail` — всё хорошо.
 
 ## smoke_torch.py
 
@@ -97,6 +103,10 @@ uv run python scripts/train_gop.py --cache data/cache/logmel80_v1 --train train2
 | `--device` | `cuda`/`cpu` (пусто — авто) |
 | `--out` | каталог чекпойнтов (`iter{i}.pt`, `best.pt`) |
 
+`val_loss`/`val_acc` считаются по Витерби-разметке, построенной текущей моделью
+до обучения итерации (метрика согласованности); `best.pt` — лучший по `val_acc`
+(или по train accuracy, если `--val` не задан).
+
 ## eval_gop.py
 
 ```bash
@@ -143,3 +153,41 @@ uv run python scripts/eval_ctc.py --checkpoint checkpoints/ctc/epoch3.pt --cache
 ```
 
 Аргументы: `--checkpoint`, `--cache`, `--name`, `--truth`, `--device`, `--out`.
+
+## run_cv_ctc.py
+
+```bash
+uv run python scripts/run_cv_ctc.py --checkpoint checkpoints/ctc/epoch3.pt --cache data/cache/logmel80_v1 --name l2arctic --folds experiments/truth/folds --out results/ctc_cv.json
+```
+
+Кросс-валидация способа 2: декодирует test-фолды и считает F1 (mean±std) по
+фолдам; порог не нужен.
+
+## prepare_librispeech.py / prepare_cmu_arctic.py / prepare_l2arctic.py
+
+```bash
+uv run python scripts/prepare_librispeech.py --root data/raw --subset train-clean-100 --manifest-out experiments/manifests/train100.csv
+uv run python scripts/prepare_cmu_arctic.py --root data/raw/CMU_ARCTIC --manifest-out experiments/manifests/cmu_arctic.csv
+uv run python scripts/prepare_l2arctic.py --root data/raw/L2-ARCTIC --manifest-out experiments/manifests/l2arctic.csv --truth-out experiments/truth/l2arctic.csv
+```
+
+Собирают CSV-манифесты (и truth для L2-ARCTIC) из стандартных раскладок
+корпусов. У `prepare_l2arctic.py` есть `--annotated-only`.
+
+## run_experiments.py
+
+```bash
+uv run python scripts/run_experiments.py --config experiments/configs/experiments.example.json
+```
+
+Запускает список job'ов из JSON-конфига (`gop`/`ctc`, `truth` или `folds`).
+Флаги: `--only name1,name2`, `--dry-run` (только показать команды).
+
+## aggregate_results.py
+
+```bash
+uv run python scripts/aggregate_results.py --results-dir results --out results/summary.md
+```
+
+Собирает JSON-результаты в Markdown-таблицы: CV (F1 mean±std) и одиночные
+оценки (precision/recall/диагноз/insertion F1).

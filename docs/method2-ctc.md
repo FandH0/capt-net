@@ -62,3 +62,12 @@ uv run python scripts/train_ctc.py --cache data/cache/logmel80_v1 --train train2
 ```bash
 uv run python scripts/eval_ctc.py --checkpoint checkpoints/ctc/epoch3.pt --cache data/cache/logmel80_v1 --name l2arctic --truth experiments/truth/folds/fold0_test.csv --out results/ctc_fold0.json
 ```
+
+## Кросс-валидация по L1
+
+```bash
+uv run python scripts/run_cv_ctc.py --checkpoint checkpoints/ctc/epoch3.pt --cache data/cache/logmel80_v1 --name l2arctic --folds experiments/truth/folds --out results/ctc_cv.json
+```
+
+Инференс вынесен в модуль `capt_net.inference_ctc` (`load_checkpoint`,
+`decode_logmel`, `answer_from_logmel`).
