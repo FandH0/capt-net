@@ -10,6 +10,7 @@
 |---|---|
 | `check_env.py` | проверка torch/CUDA/numpy/librosa |
 | `selfcheck.py` | самопроверка чистой логики (48 проверок, без GPU) |
+| `smoke_torch.py` | smoke-тест torch-части на CPU (формы моделей, CTCLoss, инференс) |
 | `build_cache.py` | кеширование log-mel из манифеста |
 | `prepare_folds.py` | разбиение truth-манифеста на фолды по L1 |
 | `train_gop.py` | обучение способа 1 (flat start + MLP) |
@@ -33,6 +34,17 @@ uv run python scripts/selfcheck.py
 ```
 
 Без аргументов. `Итог: 48 ok, 0 fail` — всё хорошо.
+
+## smoke_torch.py
+
+```bash
+uv run python scripts/smoke_torch.py
+```
+
+Smoke-тест torch-части на CPU без GPU и данных: формы `FrameClassifier`
+(2D/3D) и `PhonemeCTC`, конечность `CTCLoss`, полный инференс способа 1
+(`answer_from_logmel`), жадное декодирование CTC. Ожидается `SMOKE OK`.
+Если torch не установлен, скрипт завершается с кодом 0 и подсказкой.
 
 ## build_cache.py
 

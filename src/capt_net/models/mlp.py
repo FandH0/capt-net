@@ -59,11 +59,15 @@ class FrameClassifier(nn.Module):
         self.net = nn.Sequential(*layers)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """``x`` — ``(B, T, D)`` или ``(B, D)``; возвращает логиты ``(B, T, C)``."""
-        if x.dim() == 2:
+        """``x`` — ``(B, T, D)`` → ``(B, T, C)``; ``(B, D)`` → ``(B, C)``."""
+        was_2d = x.dim() == 2
+        if was_2d:
             x = x.unsqueeze(1)
         x = splice_context(x, self.context)
-        return self.net(x)
+        out = self.net(x)
+        if was_2d:
+            out = out.squeeze(1)
+        return out
 
 
 def count_parameters(model: nn.Module) -> int:

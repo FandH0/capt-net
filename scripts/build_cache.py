@@ -46,6 +46,7 @@ def main() -> int:
         print("манифест пуст")
         return 1
 
+    os.makedirs(args.out, exist_ok=True)
     cfg.save(os.path.join(args.out, "config.json"))
     subdir = os.path.join(args.out, args.name)
     os.makedirs(subdir, exist_ok=True)

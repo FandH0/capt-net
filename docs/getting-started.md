@@ -35,6 +35,14 @@ uv run python scripts/selfcheck.py
 48 проверок чистой логики на numpy: признаки, Витерби, GOP, диагноз, оценка,
 Левенштейн, фолды по L1, разбор разметки. Должно быть `Итог: 48 ok, 0 fail`.
 
+Проверка torch-части на CPU (формы моделей, CTCLoss, инференс — без данных):
+
+```bash
+uv run python scripts/smoke_torch.py
+```
+
+Ожидается `SMOKE OK`.
+
 ## Минимальный пример в коде
 
 ```python
