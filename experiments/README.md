@@ -8,6 +8,7 @@ experiments/
   manifests/          # CSV-манифесты высказываний
   truth/              # разметка ошибок (CSV)
     folds/            # fold{i}_train.csv, fold{i}_test.csv
+  splits/             # списки utt_id подвыборок train10h/20h/50h
   configs/            # JSON-конфиги для run_experiments.py
   journal.md          # журнал экспериментов
 ```
@@ -29,6 +30,15 @@ uv run python scripts/build_cache.py --manifest experiments/manifests/train100.c
 uv run python scripts/build_cache.py --manifest experiments/manifests/dev_clean.csv --out data/cache/logmel80_v1 --name dev_clean
 uv run python scripts/build_cache.py --manifest experiments/manifests/l2arctic.csv --out data/cache/logmel80_v1 --name l2arctic
 ```
+
+Для 100 ч и подвыборок использовалась параллельная версия:
+
+```bash
+uv run python scripts/build_cache_parallel.py --manifest experiments/manifests/train100.csv --out data/cache/logmel80_v1 --name train100 --workers 24 --subsets "train10h=3600000,train20h=7200000,train50h=18000000"
+```
+
+`train10h.csv`, `train20h.csv`, `train50h.csv` — сбалансированные по дикторам
+подвыборки этого кеша; их `utt_id` сохранены в `experiments/splits/`.
 
 Обучение (пример):
 
@@ -61,9 +71,12 @@ uv run python scripts/aggregate_results.py --results-dir results --out results/s
 | Э1 | Способ 1 vs способ 2 (precision/recall/F1, диагноз) | `run_cv.py` + `run_cv_ctc.py` (job'ы в конфиге) |
 | Э2 | Разброс по 6 фолдам L1 | поля `folds`, `f1_mean`, `f1_std` в JSON CV |
 | Э3 | Слабые фонемы и L1 | `per_phoneme` и `per_l1` в JSON оценки |
-| Э4 | Варианты GOP | `eval_gop.py --variant posterior|lpr|lpr_freq` |
-| Э5 | Общий порог vs порог по фонемам | `--threshold` / `--select-threshold` (порог по фонемам — в `GopConfig.per_phoneme`) |
+| Э4 | Варианты GOP | `run_cv.py --variant posterior|lpr|lpr_freq`; для `lpr_freq` — `--priors results/gop_priors_train20h.json` |
+| Э5 | Общий порог vs порог по фонемам | `run_cv_gop_perphoneme.py` (подбор порогов на train-части фолда) |
 | Э6–Э9 | Архитектура, признаки, flat start, объём данных для CTC | параметры `train_gop.py` / `train_ctc.py`, затем оценка |
 | Э10 | Речь неносителей в обучении (отложен) | — |
 
 Подробно про метрики и протокол — в `docs/experiments.md` и `docs/evaluation.md`.
+
+Кривые обучения (CSV/JSON/графики) — в `results/learning_curves/`; скрипты
+`collect_learning_curves.py` и `plot_learning_curves.py`.

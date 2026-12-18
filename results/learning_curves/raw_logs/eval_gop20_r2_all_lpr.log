@@ -1,1 +1,115 @@
 START Fri Dec 18 19:05:43 UTC 2026
+подобран порог: -2.1975
+{
+  "threshold": -2.1974876290149794,
+  "overall": {
+    "tp": 15835,
+    "fp": 87514,
+    "fn": 2775,
+    "precision": 0.15321870555109388,
+    "recall": 0.8508866200967222,
+    "f1": 0.2596774325798014,
+    "diagnosis_accuracy": 0.06659704370179949,
+    "ins_tp": 0,
+    "ins_fp": 0,
+    "ins_fn": 1092,
+    "insertion_precision": 0.0,
+    "insertion_recall": 0.0,
+    "insertion_f1": 0.0
+  },
+  "per_l1": {
+    "arabic": {
+      "tp": 1746,
+      "fp": 15421,
+      "fn": 456,
+      "precision": 0.1017067629754762,
+      "recall": 0.7929155313351499,
+      "f1": 0.18028808921472458,
+      "diagnosis_accuracy": 0.040829986613119144,
+      "ins_tp": 0,
+      "ins_fp": 0,
+      "ins_fn": 274,
+      "insertion_precision": 0.0,
+      "insertion_recall": 0.0,
+      "insertion_f1": 0.0
+    },
+    "hindi": {
+      "tp": 2642,
+      "fp": 14834,
+      "fn": 229,
+      "precision": 0.1511787594415198,
+      "recall": 0.920236851271334,
+      "f1": 0.2596943038285742,
+      "diagnosis_accuracy": 0.07450628366247755,
+      "ins_tp": 0,
+      "ins_fp": 0,
+      "ins_fn": 109,
+      "insertion_precision": 0.0,
+      "insertion_recall": 0.0,
+      "insertion_f1": 0.0
+    },
+    "mandarin": {
+      "tp": 2722,
+      "fp": 14269,
+      "fn": 522,
+      "precision": 0.16020246012594902,
+      "recall": 0.8390875462392109,
+      "f1": 0.2690387941685199,
+      "diagnosis_accuracy": 0.07533926064576509,
+      "ins_tp": 0,
+      "ins_fp": 0,
+      "ins_fn": 206,
+      "insertion_precision": 0.0,
+      "insertion_recall": 0.0,
+      "insertion_f1": 0.0
+    },
+    "spanish": {
+      "tp": 2719,
+      "fp": 14289,
+      "fn": 696,
+      "precision": 0.1598659454374412,
+      "recall": 0.7961932650073207,
+      "f1": 0.2662684228565833,
+      "diagnosis_accuracy": 0.008550662676357419,
+      "ins_tp": 0,
+      "ins_fp": 0,
+      "ins_fn": 200,
+      "insertion_precision": 0.0,
+      "insertion_recall": 0.0,
+      "insertion_f1": 0.0
+    },
+    "korean": {
+      "tp": 1737,
+      "fp": 15327,
+      "fn": 222,
+      "precision": 0.10179324894514769,
+      "recall": 0.886676875957121,
+      "f1": 0.1826210376912159,
+      "diagnosis_accuracy": 0.03695955369595537,
+      "ins_tp": 0,
+      "ins_fp": 0,
+      "ins_fn": 105,
+      "insertion_precision": 0.0,
+      "insertion_recall": 0.0,
+      "insertion_f1": 0.0
+    },
+    "vietnamese": {
+      "tp": 4269,
+      "fp": 13374,
+      "fn": 650,
+      "precision": 0.241965652099983,
+      "recall": 0.8678593210002032,
+      "f1": 0.3784238985905505,
+      "diagnosis_accuracy": 0.13068181818181818,
+      "ins_tp": 0,
+      "ins_fp": 0,
+      "ins_fn": 198,
+      "insertion_precision": 0.0,
+      "insertion_recall": 0.0,
+      "insertion_f1": 0.0
+    }
+  }
+}
+результаты сохранены в results/gop20_r2_all_lpr.json
+ELAPSED 99.864
+DONE Fri Dec 18 19:07:23 UTC 2026

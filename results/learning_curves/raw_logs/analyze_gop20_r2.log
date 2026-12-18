@@ -1,0 +1,4 @@
+START Fri Dec 18 19:14:00 UTC 2026
+gop: utts=3599, truth errors=17518, detected TP=15835 -> results/gop20_r2_error_analysis.json
+ELAPSED 57.801
+DONE Fri Dec 18 19:14:58 UTC 2026

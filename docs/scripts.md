@@ -13,6 +13,7 @@
 | `smoke_torch.py` | smoke-тест torch-части на CPU (формы моделей, CTCLoss, инференс) |
 | `make_demo_checkpoint.py` | демо-чекпоинт способа 1 (случайные веса) для проверки UI |
 | `build_cache.py` | кеширование log-mel из манифеста |
+| `build_cache_parallel.py` | параллельная сборка кеша и сбалансированные подвыборки по числу кадров |
 | `prepare_folds.py` | разбиение truth-манифеста на фолды по L1 |
 | `prepare_librispeech.py` | манифест из LibriSpeech |
 | `prepare_cmu_arctic.py` | манифест из CMU ARCTIC |
@@ -20,11 +21,16 @@
 | `train_gop.py` | обучение способа 1 (flat start + MLP) |
 | `eval_gop.py` | оценка способа 1 на разметке ошибок |
 | `run_cv.py` | кросс-валидация способа 1 по L1 |
+| `run_cv_gop_perphoneme.py` | Э5: общий и пер-фонемный пороги GOP на CV |
+| `compute_phone_priors.py` | частоты фонем для варианта `lpr_freq` |
 | `train_ctc.py` | обучение способа 2 (BiLSTM + CTC) |
 | `eval_ctc.py` | оценка способа 2 на разметке ошибок |
 | `run_cv_ctc.py` | кросс-валидация способа 2 по L1 |
+| `analyze_errors.py` | Э3: матрицы «ожидали → прозвучало» и диагнозов |
 | `run_experiments.py` | запуск набора оценок по JSON-конфигу |
 | `aggregate_results.py` | сводная Markdown-таблица по results/*.json |
+| `collect_learning_curves.py` | метрики обучения из логов → CSV/JSON |
+| `plot_learning_curves.py` | графики обучения PNG/SVG для презентации |
 
 ## check_env.py
 
@@ -77,6 +83,17 @@ uv run python scripts/build_cache.py --manifest experiments/manifests/train20h.c
 | `--limit` | обработать только первые N высказываний (0 — все) |
 | `--config` | JSON с переопределением параметров признаков |
 
+Для больших наборов удобнее параллельный вариант (`multiprocessing.Pool`):
+
+```bash
+uv run python scripts/build_cache_parallel.py --manifest experiments/manifests/train100.csv --out data/cache/logmel80_v1 --name train100 --workers 24 --subsets "train10h=3600000,train20h=7200000,train50h=18000000"
+```
+
+Он собирает полный кеш train100 и сбалансированные по дикторам подвыборки
+`train10h.csv` / `train20h.csv` / `train50h.csv` (цель — сумма `n_frames`;
+100 кадров/с, т.е. 10 ч = 3 600 000 кадров). Подвыборки ссылаются на те же `.npy`
+в папке `train100/`.
+
 ## prepare_folds.py
 
 ```bash
@@ -122,6 +139,7 @@ uv run python scripts/eval_gop.py --checkpoint checkpoints/gop/best.pt --cache d
 | `--select-threshold` | подобрать порог по F1 |
 | `--threshold-truth` | отдельная разметка для подбора порога |
 | `--device` / `--out` | устройство и JSON-результат |
+| `--priors` | JSON с частотами фонем; обязателен для `lpr_freq` |
 
 ## run_cv.py
 
@@ -131,6 +149,7 @@ uv run python scripts/run_cv.py --checkpoint checkpoints/gop/best.pt --cache dat
 
 Аргументы как у `eval_gop.py`, но `--folds` — каталог с `fold{i}_train/test.csv`.
 Выводит `F1 (mean±std)` по фолдам.
+Для `--variant lpr_freq` нужно передать `--priors results/gop_priors_train20h.json`.
 
 ## train_ctc.py
 
@@ -162,6 +181,49 @@ uv run python scripts/run_cv_ctc.py --checkpoint checkpoints/ctc/epoch3.pt --cac
 
 Кросс-валидация способа 2: декодирует test-фолды и считает F1 (mean±std) по
 фолдам; порог не нужен.
+
+## compute_phone_priors.py
+
+```bash
+uv run python scripts/compute_phone_priors.py --cache data/cache/logmel80_v1 --name train20h --cmudict data/raw/cmudict.dict --out results/gop_priors_train20h.json
+```
+
+Считает частоты фонем по текстам набора через CMUdict (add-one сглаживание по
+39 фонемам). Результат используется вариантом `lpr_freq` (Э4).
+
+## run_cv_gop_perphoneme.py
+
+```bash
+uv run python scripts/run_cv_gop_perphoneme.py --checkpoint checkpoints/gop20_r2/best.pt --cache data/cache/logmel80_v1 --name l2arctic --folds experiments/truth/folds --variant lpr --out results/gop20_r2_cv_perphoneme.json
+```
+
+Э5: на train-части каждого фолда подбирается общий порог и отдельные пороги
+для фонем (если в train достаточно примеров: `--min-total 20`, `--min-err 3`,
+`--min-ok 5`); на test-части сравниваются оба варианта. В JSON сохраняются
+`f1_mean`/`f1_std` для пер-фонемных порогов, `global_f1_mean`/`global_f1_std`,
+пороги и счётчики ложных тревог по фонемам.
+
+## analyze_errors.py
+
+```bash
+uv run python scripts/analyze_errors.py --method ctc --checkpoint checkpoints/ctc100_l2/epoch3.pt --cache data/cache/logmel80_v1 --name l2arctic --truth experiments/truth/l2arctic.csv --device cuda --out results/ctc100_l2_error_analysis.json
+```
+
+Э3: сохраняет три вложенных словаря матриц — `expected_actual` (эталонные
+ошибки), `expected_predicted` (что модель считает прозвучавшим) и
+`diagnosis_confusion` (известное реальное → предсказанное). Для GOP нужен
+`--variant` и `--threshold`.
+
+## collect_learning_curves.py / plot_learning_curves.py
+
+```bash
+uv run python scripts/collect_learning_curves.py --logs results/learning_curves/raw_logs --out results/learning_curves
+uv run python scripts/plot_learning_curves.py
+```
+
+Первый читает сырые логи `train_*.log`, пишет `learning_curves.csv/json` и
+`learning_curves_summary.json`. Второй строит PNG/SVG-графики `val_PER` и loss
+для CTC, `val_acc` и loss для GOP в `results/learning_curves/plots/`.
 
 ## prepare_librispeech.py / prepare_cmu_arctic.py / prepare_l2arctic.py
 

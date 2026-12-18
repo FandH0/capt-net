@@ -1,0 +1,9 @@
+START Fri Dec 18 19:16:55 UTC 2026
+обучение: 5879 высказываний
+модель: input=39 hidden=256 layers=3 classes=40 params=3782696 device=cuda
+epoch1: loss=3.7678 val_PER=1.0000
+epoch2: loss=3.4096 val_PER=1.0000
+epoch3: loss=2.4687 val_PER=0.4054
+чекпойнты сохранены в checkpoints/ctc20_l3
+ELAPSED 525.689
+DONE Fri Dec 18 19:25:41 UTC 2026

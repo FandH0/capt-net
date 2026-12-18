@@ -124,6 +124,26 @@ uv run python scripts/prepare_folds.py --truth experiments/truth/l2arctic.csv --
 Адаптер из аннотаций L2-ARCTIC — `capt_net.datasets.parse_l2arctic_annotation`
 (TextGrid, тир `phones`: `CPL,PPL,s`, `CPL,sil,d`, `sil,PPL,a`; см. `docs/data.md`).
 
+## Результаты обучения (18.12.2026)
+
+Обучение и оценка выполнены на RTX 3090 (24 ГБ) на полном LibriSpeech
+`train-clean-100` и размеченной L2-ARCTIC (CV по 6 группам L1):
+
+- **GOP 20 ч** (`realign=2`): F1 **0.2560 ± 0.0664**, precision 0.1527,
+  recall 0.8514, точность диагноза 0.0612.
+- **CTC 20 ч** (BiLSTM 256×2): F1 **0.3426 ± 0.0918**; **CTC 100 ч**:
+  F1 **0.3631 ± 0.0938**, precision 0.2531, recall 0.6782, диагноз 0.4385,
+  dev PER 0.2246.
+- **Более 3 слоёв при 3 эпохах не помогло**: CTC 20 ч (3 слоя) —
+  F1 0.3322 ± 0.0935, dev PER 0.4054.
+- **Э5**: пер-фонемные пороги GOP — F1 0.2791 ± 0.0747 против 0.2560 ± 0.0664
+  у общего.
+
+Полные таблицы — [`results/summary.md`](results/summary.md) и
+[`experiments/journal.md`](experiments/journal.md); кривые обучения и графики —
+в [`results/learning_curves/`](results/learning_curves/). Чекпоинты лежат
+в `checkpoints/` (вне git): `gop20_r2/best.pt`, `ctc100_l2/epoch3.pt` и др.
+
 ## Эксперименты
 
 Манифесты, разметка, фолды, конфиги и журнал — в `experiments/`
@@ -140,7 +160,7 @@ uv run python scripts/aggregate_results.py --results-dir results --out results/s
 Перед запуском нужны чекпоинт способа 1 и CMUdict. Для обученной модели:
 
 ```bash
-uv run python app/app.py --checkpoint checkpoints/gop/best.pt --cmudict data/raw/cmudict.dict
+uv run python app/app.py --checkpoint checkpoints/gop20_r2/best.pt --cmudict data/raw/cmudict.dict --variant lpr --threshold -2.1974876290149794
 ```
 
 Если модели ещё нет, сервер можно проверить на демо-чекпоинте (случайные веса):

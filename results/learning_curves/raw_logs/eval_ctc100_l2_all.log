@@ -1,1 +1,113 @@
 START Fri Dec 18 19:05:43 UTC 2026
+{
+  "overall": {
+    "tp": 12829,
+    "fp": 37312,
+    "fn": 5781,
+    "precision": 0.2558584790889691,
+    "recall": 0.6893605588393337,
+    "f1": 0.37320184433680964,
+    "diagnosis_accuracy": 0.4407436096049574,
+    "ins_tp": 256,
+    "ins_fp": 3319,
+    "ins_fn": 836,
+    "insertion_precision": 0.07160839160839161,
+    "insertion_recall": 0.23443223443223443,
+    "insertion_f1": 0.10970644953931862
+  },
+  "per_l1": {
+    "arabic": {
+      "tp": 1521,
+      "fp": 6793,
+      "fn": 681,
+      "precision": 0.18294443108010586,
+      "recall": 0.6907356948228883,
+      "f1": 0.2892734880182579,
+      "diagnosis_accuracy": 0.33659491193737767,
+      "ins_tp": 79,
+      "ins_fp": 830,
+      "ins_fn": 195,
+      "insertion_precision": 0.08690869086908691,
+      "insertion_recall": 0.28832116788321166,
+      "insertion_f1": 0.13355874894336434
+    },
+    "hindi": {
+      "tp": 1878,
+      "fp": 7039,
+      "fn": 993,
+      "precision": 0.2106089491981608,
+      "recall": 0.6541274817136886,
+      "f1": 0.31862911435357993,
+      "diagnosis_accuracy": 0.31091058244462677,
+      "ins_tp": 12,
+      "ins_fp": 427,
+      "ins_fn": 97,
+      "insertion_precision": 0.02733485193621868,
+      "insertion_recall": 0.11009174311926606,
+      "insertion_f1": 0.0437956204379562
+    },
+    "mandarin": {
+      "tp": 2190,
+      "fp": 6519,
+      "fn": 1054,
+      "precision": 0.2514640027557699,
+      "recall": 0.6750924784217016,
+      "f1": 0.36643520455115874,
+      "diagnosis_accuracy": 0.4621212121212121,
+      "ins_tp": 49,
+      "ins_fp": 653,
+      "ins_fn": 157,
+      "insertion_precision": 0.0698005698005698,
+      "insertion_recall": 0.23786407766990292,
+      "insertion_f1": 0.10792951541850221
+    },
+    "spanish": {
+      "tp": 2255,
+      "fp": 6071,
+      "fn": 1160,
+      "precision": 0.2708383377372087,
+      "recall": 0.6603221083455344,
+      "f1": 0.38412400987990797,
+      "diagnosis_accuracy": 0.45026525198938994,
+      "ins_tp": 35,
+      "ins_fp": 491,
+      "ins_fn": 165,
+      "insertion_precision": 0.06653992395437262,
+      "insertion_recall": 0.175,
+      "insertion_f1": 0.09641873278236913
+    },
+    "korean": {
+      "tp": 1223,
+      "fp": 5949,
+      "fn": 736,
+      "precision": 0.17052426101505855,
+      "recall": 0.624298111281266,
+      "f1": 0.26787865513087283,
+      "diagnosis_accuracy": 0.5647798742138365,
+      "ins_tp": 38,
+      "ins_fp": 512,
+      "ins_fn": 67,
+      "insertion_precision": 0.06909090909090909,
+      "insertion_recall": 0.3619047619047619,
+      "insertion_f1": 0.11603053435114505
+    },
+    "vietnamese": {
+      "tp": 3762,
+      "fp": 4941,
+      "fn": 1157,
+      "precision": 0.43226473629782836,
+      "recall": 0.7647895913803618,
+      "f1": 0.5523418000293643,
+      "diagnosis_accuracy": 0.5063761955366631,
+      "ins_tp": 43,
+      "ins_fp": 406,
+      "ins_fn": 155,
+      "insertion_precision": 0.0957683741648107,
+      "insertion_recall": 0.21717171717171718,
+      "insertion_f1": 0.13292117465224113
+    }
+  }
+}
+результаты сохранены в results/ctc100_l2_all.json
+ELAPSED 59.489
+DONE Fri Dec 18 19:06:42 UTC 2026

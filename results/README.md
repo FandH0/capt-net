@@ -1,10 +1,25 @@
 # results
 
-Сюда складываются JSON-результаты экспериментов (выходы `eval_gop.py`,
-`eval_ctc.py`, `run_cv.py`, `run_cv_ctc.py`). По плану метрики в JSON/CSV
-хранятся в git (в отличие от `data/` и `checkpoints/`).
+JSON/CSV-результаты экспериментов (в git; данные и чекпоинты — нет).
+Метрики считаются общим `capt_net.evaluate`.
 
-Сводная таблица:
+## Основные файлы
+
+- `summary.md` — сводные таблицы по всем результатам.
+- `gop20_r2_cv_lpr.json` — CV GOP 20 ч, `realign=2`, `lpr`.
+- `ctc20_l2_cv.json`, `ctc50_l2_cv.json`, `ctc100_l2_cv.json`,
+  `ctc10_l2_cv.json` (+ `ctc20_l3_cv.json`) — CV CTC по объёму/слоям.
+- `gop20_r0_cv_lpr.json`, `gop20_r1_cv_lpr.json` — Э8 (realign 0/1).
+- `gop20_r2_cv_posterior.json`, `gop20_r2_cv_lpr_freq.json` — Э4.
+- `gop20_r2_cv_perphoneme.json` — Э5 (общий vs пер-фонемный порог).
+- `gop20_r2_all_lpr.json`, `ctc100_l2_all.json` — полная оценка Э3
+  (`per_phoneme`, `per_l1`); для GOP порог подобран на всех дикторах.
+- `gop20_r2_error_analysis.json`, `ctc100_l2_error_analysis.json` — матрицы
+  «ожидали → прозвучало» и диагнозов.
+- `gop_priors_train20h.json` — частоты фонем для `lpr_freq`.
+- `learning_curves/` — сырые логи, CSV/JSON метрик по эпохам и графики.
+
+## Сводка
 
 ```bash
 uv run python scripts/aggregate_results.py --results-dir results --out results/summary.md

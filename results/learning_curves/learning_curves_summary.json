@@ -10,6 +10,16 @@
     "run_elapsed_s": 1398.818
   },
   {
+    "run": "ctc10_l2",
+    "method": "ctc",
+    "params": "2205736",
+    "epochs_logged": 3,
+    "best_val_per": 0.4746,
+    "best_epoch": 3,
+    "last_loss": 1.7088,
+    "run_elapsed_s": 287.247
+  },
+  {
     "run": "ctc20_l2",
     "method": "ctc",
     "params": "2205736",
@@ -20,14 +30,24 @@
     "run_elapsed_s": 396.953
   },
   {
+    "run": "ctc20_l3",
+    "method": "ctc",
+    "params": "3782696",
+    "epochs_logged": 3,
+    "best_val_per": 0.4054,
+    "best_epoch": 3,
+    "last_loss": 2.4687,
+    "run_elapsed_s": 525.689
+  },
+  {
     "run": "ctc50_l2",
     "method": "ctc",
     "params": "2205736",
-    "epochs_logged": 1,
-    "best_val_per": 0.3621,
-    "best_epoch": 1,
-    "last_loss": 2.3755,
-    "run_elapsed_s": ""
+    "epochs_logged": 3,
+    "best_val_per": 0.2642,
+    "best_epoch": 3,
+    "last_loss": 0.8194,
+    "run_elapsed_s": 777.38
   },
   {
     "run": "gop20_r0",

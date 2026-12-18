@@ -1,1 +1,10 @@
 START Fri Dec 18 19:05:43 UTC 2026
+fold0: global F1=0.1803, per-phone F1=0.1905, phones=39/39
+fold1: global F1=0.2597, per-phone F1=0.2755, phones=39/39
+fold2: global F1=0.1821, per-phone F1=0.1945, phones=39/39
+fold3: global F1=0.2690, per-phone F1=0.3003, phones=39/39
+fold4: global F1=0.2663, per-phone F1=0.3029, phones=39/39
+fold5: global F1=0.3784, per-phone F1=0.4112, phones=39/39
+per-phone F1 = 0.2791 ± 0.0747; global F1 = 0.2560 ± 0.0664 -> results/gop20_r2_cv_perphoneme.json
+ELAPSED 269.895
+DONE Fri Dec 18 19:10:13 UTC 2026

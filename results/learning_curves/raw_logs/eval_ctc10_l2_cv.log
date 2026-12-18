@@ -1,0 +1,11 @@
+START Fri Dec 18 19:17:14 UTC 2026
+fold0: F1=0.2461
+fold1: F1=0.2960
+fold2: F1=0.2188
+fold3: F1=0.3339
+fold4: F1=0.3320
+fold5: F1=0.4842
+F1 (mean±std) = 0.3185 ± 0.0852
+результаты сохранены в results/ctc10_l2_cv.json
+ELAPSED 44.847
+DONE Fri Dec 18 19:17:59 UTC 2026

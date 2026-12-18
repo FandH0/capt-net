@@ -25,15 +25,22 @@
 П1 — обязательные (главный вопрос: какой способ лучше и почему), П2 — если
 успеваем до 26 ноября, П3 — отложены при пересмотренном графике.
 
+Фактические прогоны 18.12.2026: выполнены Э1–Э5, Э8 и Э9 (числа и выводы —
+в `experiments/journal.md`, сводка — в `results/summary.md`). Э6, Э7, Э10 не
+выполнялись: для Э6/Э7 не было готовой CLI-поддержки альтернативных
+архитектур/признаков, Э10 отложен.
+
 ## Как это запускается
 
 - **Э1/Э2** — `run_cv.py` (способ 1) и `run_cv_ctc.py` (способ 2): F1 mean±std
   по 6 фолдам. Запуск набора — `run_experiments.py`, сводка —
   `aggregate_results.py`.
 - **Э3** — разбор `per_phoneme` из JSON-результатов `eval_gop.py`/`eval_ctc.py`.
-- **Э4** — `eval_gop.py --variant posterior|lpr|lpr_freq`.
-- **Э5** — пороги по фонемам (`GopConfig.per_phoneme`) против общего порога;
-  CLI-скрипт `eval_gop.py` сейчас подбирает/принимает только общий порог.
+- **Э4** — `run_cv.py --variant posterior|lpr|lpr_freq` (или `eval_gop.py`).
+  Для `lpr_freq` обязателен `--priors results/gop_priors_train20h.json`;
+  частоты считает `compute_phone_priors.py`.
+- **Э5** — `run_cv_gop_perphoneme.py`: на train-части каждого фолда подбираются
+  общий и пер-фонемные пороги, на test-части сравниваются оба варианта.
 - **Э6–Э8** — меняются параметры `train_gop.py` (`--hidden`, признаки в
   `FeatureConfig`, `--realign`).
 - **Э9** — `train_ctc.py --train ... --hidden ... --layers ...`.
