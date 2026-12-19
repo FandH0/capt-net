@@ -45,10 +45,13 @@ def load_cache_list(cache_dir: str, name: str) -> tuple[FeatureConfig, list[dict
 
 
 def build_features(
-    cache_dir: str, name: str, cmudict: dict, drop_oov: bool = True
+    cache_dir: str, name: str, cmudict: dict, drop_oov: bool = True,
+    feature_overrides: dict | None = None,
 ) -> tuple[FeatureConfig, list[np.ndarray], list[list[int]], list[str]]:
     """Возвращает (cfg, список признаков на высказывание, фонемные id, utt_id)."""
     cfg, rows = load_cache_list(cache_dir, name)
+    if feature_overrides:
+        cfg = FeatureConfig.from_dict({**cfg.to_dict(), **feature_overrides})
     feats_list: list[np.ndarray] = []
     phones_list: list[list[int]] = []
     utt_ids: list[str] = []
@@ -145,6 +148,7 @@ def main() -> int:
     p.add_argument("--cmudict", required=True)
     p.add_argument("--hidden", default="256,256", help="размеры скрытых слоёв через запятую")
     p.add_argument("--context", type=int, default=0)
+    p.add_argument("--feature-config", default="", help="JSON с переопределением FeatureConfig (Э7)")
     p.add_argument("--dropout", type=float, default=0.0)
     p.add_argument("--realign", type=int, default=2, help="сколько раз реальнировать Витерби")
     p.add_argument("--epochs", type=int, default=3)
@@ -161,20 +165,27 @@ def main() -> int:
     hidden = [int(x) for x in args.hidden.split(",") if x]
 
     cmudict = lexicon.parse_cmudict(args.cmudict)
-    cfg, feats_list, phones_list, utt_ids = build_features(args.cache, args.train, cmudict)
+    overrides = json.load(open(args.feature_config, encoding="utf-8")) if args.feature_config else None
+    cfg, feats_list, phones_list, utt_ids = build_features(
+        args.cache, args.train, cmudict, feature_overrides=overrides
+    )
     print(f"обучение: {len(feats_list)} высказываний, {sum(len(f) for f in feats_list)} кадров")
 
     v_feats_list: list[np.ndarray] = []
     v_phones_list: list[list[int]] = []
     if args.val:
-        _, v_feats_list, v_phones_list, _ = build_features(args.cache, args.val, cmudict)
+        _, v_feats_list, v_phones_list, _ = build_features(
+            args.cache, args.val, cmudict, feature_overrides=overrides
+        )
     val_feats = np.concatenate(v_feats_list) if v_feats_list else None
 
     input_dim = feats_list[0].shape[1]
     num_classes = len(lexicon.ALL_PHONES)
     model = FrameClassifier(input_dim, hidden, num_classes, args.context, args.dropout).to(device)
     print(f"модель: input={input_dim} hidden={hidden} classes={num_classes} "
-          f"context={args.context} params={count_parameters(model)} device={device}")
+          f"context={args.context} input_kind={cfg.input_kind} "
+          f"use_delta={cfg.use_delta} use_delta2={cfg.use_delta2} "
+          f"params={count_parameters(model)} device={device}")
 
     os.makedirs(args.out, exist_ok=True)
     best_score = float("-inf")

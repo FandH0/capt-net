@@ -3,51 +3,73 @@
     "run": "ctc100_l2",
     "method": "ctc",
     "params": "2205736",
-    "epochs_logged": 3,
-    "best_val_per": 0.2246,
-    "best_epoch": 3,
-    "last_loss": 0.6812,
-    "run_elapsed_s": 1398.818
+    "epochs_logged": 8,
+    "best_val_per": 0.1964,
+    "best_epoch": 8,
+    "last_loss": 0.4515,
+    "run_elapsed_s": 1996.45
+  },
+  {
+    "run": "ctc100_l3",
+    "method": "ctc",
+    "params": "3782696",
+    "epochs_logged": 8,
+    "best_val_per": 0.1824,
+    "best_epoch": 8,
+    "last_loss": 0.4139,
+    "run_elapsed_s": 4059.804
   },
   {
     "run": "ctc10_l2",
     "method": "ctc",
     "params": "2205736",
-    "epochs_logged": 3,
-    "best_val_per": 0.4746,
-    "best_epoch": 3,
-    "last_loss": 1.7088,
-    "run_elapsed_s": 287.247
+    "epochs_logged": 8,
+    "best_val_per": 0.3291,
+    "best_epoch": 8,
+    "last_loss": 0.7879,
+    "run_elapsed_s": 416.036
   },
   {
     "run": "ctc20_l2",
     "method": "ctc",
     "params": "2205736",
-    "epochs_logged": 3,
-    "best_val_per": 0.3415,
-    "best_epoch": 3,
-    "last_loss": 1.0997,
-    "run_elapsed_s": 396.953
+    "epochs_logged": 8,
+    "best_val_per": 0.2819,
+    "best_epoch": 8,
+    "last_loss": 0.6007,
+    "run_elapsed_s": 589.812
   },
   {
     "run": "ctc20_l3",
     "method": "ctc",
     "params": "3782696",
-    "epochs_logged": 3,
-    "best_val_per": 0.4054,
-    "best_epoch": 3,
-    "last_loss": 2.4687,
-    "run_elapsed_s": 525.689
+    "epochs_logged": 8,
+    "best_val_per": 0.2555,
+    "best_epoch": 8,
+    "last_loss": 0.5952,
+    "run_elapsed_s": 800.669
   },
   {
     "run": "ctc50_l2",
     "method": "ctc",
     "params": "2205736",
-    "epochs_logged": 3,
-    "best_val_per": 0.2642,
-    "best_epoch": 3,
-    "last_loss": 0.8194,
-    "run_elapsed_s": 777.38
+    "epochs_logged": 8,
+    "best_val_per": 0.2301,
+    "best_epoch": 7,
+    "last_loss": 0.5056,
+    "run_elapsed_s": 1105.793
+  },
+  {
+    "run": "gop20_bilstm_r2",
+    "method": "gop",
+    "params": "2205736",
+    "epochs_logged": 9,
+    "best_val_acc": 0.7558,
+    "best_iteration": 2,
+    "best_epoch": 1,
+    "last_loss": 0.699,
+    "last_val_acc": 0.7417,
+    "run_elapsed_s": 2220.729
   },
   {
     "run": "gop20_r0",

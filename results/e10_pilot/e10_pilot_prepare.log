@@ -1,0 +1,16 @@
+=== E10 pilot: full L2 manifest ===
+Maximum timestamp in Textgrid changed from (3.554557823129252) to (3.6737414965986392)
+Maximum timestamp in Textgrid changed from (2.223628117913832) to (3.6737414965986392)
+манифест: 26867 высказываний -> experiments/manifests/l2arctic_full.csv
+разметка: 3599 высказываний -> experiments/truth/l2arctic_full.csv
+=== filter non-Vietnamese unannotated ===
+full 26867 unannotated non-vietnamese 19340 annotated excluded 3599
+=== build pilot L2 cache ===
+  18000/19340
+  18500/19340
+  19000/19340
+  19340/19340
+done l2arctic_pilot_un: 19340 utts, 19.14 h
+=== combine train100 + pilot unannotated ===
+combined rows: 47879 hours: 119.6
+E10_PILOT_DATA_READY at Fri Dec 18 22:39:01 UTC 2026

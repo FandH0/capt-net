@@ -16,10 +16,12 @@ RUN_LABELS = {
     "ctc20_l2": "CTC 20 ч, 2 слоя",
     "ctc50_l2": "CTC 50 ч, 2 слоя",
     "ctc100_l2": "CTC 100 ч, 2 слоя",
+    "ctc100_l3": "CTC 100 ч, 3 слоя",
     "ctc20_l3": "CTC 20 ч, 3 слоя",
     "gop20_r0": "GOP, realign=0",
     "gop20_r1": "GOP, realign=1",
     "gop20_r2": "GOP, realign=2",
+    "gop20_bilstm_r2": "GOP BiLSTM (Э6)",
 }
 
 

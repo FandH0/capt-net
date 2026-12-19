@@ -1,0 +1,12 @@
+START Fri Dec 18 23:38:26 UTC 2026
+обучение: 47879 высказываний
+модель: input=39 hidden=256 layers=2 classes=40 params=2205736 device=cuda
+resume из checkpoints/base_ctc100_l2/epoch3.pt, продолжаем с эпохи 4
+epoch4: loss=0.8225 val_PER=0.2137
+epoch5: loss=0.7830 val_PER=0.2064
+epoch6: loss=0.7273 val_PER=0.2034
+epoch7: loss=0.6786 val_PER=0.1972
+epoch8: loss=0.6425 val_PER=0.1953
+чекпойнты сохранены в checkpoints/ctc100_l2_e10_pilot
+ELAPSED 2325.415
+DONE Sat Dec 19 00:17:11 UTC 2026

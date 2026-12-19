@@ -37,13 +37,15 @@ def run_meta(stem: str) -> dict | None:
     # нормализуем имя после перезапуска batch=8
     if name == "ctc20_l2_b8":
         name = "ctc20_l2"
+    # resume-логи вида ctc100_l2_e8 объединяем с базовым прогоном
+    name = re.sub(r"_e\d+$", "", name)
     if name.startswith("gop"):
-        m = re.match(r"gop(\d+)h?_r(\d+)$", name)
+        m = re.match(r"gop(\d+)h?_(?:(bilstm|mlp)_)?r(\d+)$", name)
         if not m:
             return None
         return {
             "run": name, "method": "gop", "data_hours": int(m.group(1)),
-            "layers": "", "realign": int(m.group(2)), "batch_size": 1024,
+            "layers": "", "realign": int(m.group(3)), "batch_size": 1024,
         }
     m = re.match(r"ctc(\d+)h?_l(\d+)$", name)
     if m:

@@ -135,14 +135,23 @@ def cmvn(feats: np.ndarray) -> np.ndarray:
 
 
 def frame_features(logmel: np.ndarray, cfg: FeatureConfig) -> np.ndarray:
-    """Вход для моделей: MFCC [+ Δ] [+ ΔΔ] [+ CMVN] — ``(n_frames, dim)``."""
+    """Вход для моделей: MFCC или log-mel [+ Δ] [+ ΔΔ] [+ CMVN].
+
+    ``input_kind="mfcc"`` — базовый вариант; ``"logmel"`` — вариант Э7,
+    когда DCT не применяется и модель получает log-mel (80 полос) напрямую.
+    """
     logmel = np.asarray(logmel, dtype=np.float32)
-    mfcc = mfcc_from_logmel(logmel, cfg.n_mfcc)
-    parts = [mfcc]
+    if cfg.input_kind == "logmel":
+        base = logmel
+    elif cfg.input_kind == "mfcc":
+        base = mfcc_from_logmel(logmel, cfg.n_mfcc)
+    else:
+        raise ValueError(f"неизвестный input_kind: {cfg.input_kind!r}")
+    parts = [base]
     if cfg.use_delta:
-        parts.append(delta(mfcc, 1))
+        parts.append(delta(base, 1))
     if cfg.use_delta2:
-        parts.append(delta(mfcc, 2))
+        parts.append(delta(base, 2))
     feats = np.concatenate(parts, axis=1)
     if cfg.cmvn:
         feats = cmvn(feats)

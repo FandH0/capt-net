@@ -12,14 +12,27 @@ import torch
 from . import align, gop, lexicon
 from .config import FeatureConfig
 from .features import frame_features
-from .models import FrameClassifier
+from .models import FrameBiLSTM, FrameClassifier
 from .types import Answer
 
 
-def load_checkpoint(path: str, device: str = "cpu") -> tuple[FrameClassifier, FeatureConfig, list[str], dict[int, str]]:
-    """Возвращает ``(model, feature_config, phones, idx_to_phone)``."""
+def load_checkpoint(path: str, device: str = "cpu") -> tuple[FrameClassifier | FrameBiLSTM, FeatureConfig, list[str], dict[int, str]]:
+    """Возвращает ``(model, feature_config, phones, idx_to_phone)``.
+
+    По умолчанию чекпойнт считается MLP (старый формат без ``arch``);
+    ``arch="bilstm"`` загружает :class:`FrameBiLSTM` (Э6).
+    """
     ckpt = torch.load(path, map_location=device)
-    model = FrameClassifier(ckpt["input_dim"], ckpt["hidden"], ckpt["num_classes"], ckpt["context"])
+    if ckpt.get("arch", "mlp") == "bilstm":
+        model = FrameBiLSTM(
+            ckpt["input_dim"],
+            ckpt.get("hidden_dim", ckpt.get("hidden", 256)),
+            ckpt.get("num_layers", 2),
+            ckpt["num_classes"],
+            ckpt.get("dropout", 0.0),
+        )
+    else:
+        model = FrameClassifier(ckpt["input_dim"], ckpt["hidden"], ckpt["num_classes"], ckpt["context"])
     model.load_state_dict(ckpt["model_state"])
     model.to(device)
     model.eval()
@@ -30,9 +43,12 @@ def load_checkpoint(path: str, device: str = "cpu") -> tuple[FrameClassifier, Fe
 
 
 @torch.no_grad()
-def log_posteriors(model: FrameClassifier, feats: np.ndarray, device: str, batch: int = 4096) -> np.ndarray:
+def log_posteriors(model: FrameClassifier | FrameBiLSTM, feats: np.ndarray, device: str, batch: int = 4096) -> np.ndarray:
     """Лог-апостериорные вероятности кадров ``(T, C)``."""
     model.eval()
+    if getattr(model, "is_sequence_model", False):
+        x = torch.from_numpy(feats).to(device)
+        return torch.log_softmax(model(x), dim=1).cpu().numpy()
     x = torch.from_numpy(feats).to(device)
     outs = []
     for i in range(0, x.shape[0], batch):

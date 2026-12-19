@@ -1,0 +1,18 @@
+START Fri Dec 18 20:21:50 UTC 2026
+[W1218 20:23:59.991295523 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 249561088 bytes (free: 14352384, total: 25298141184).
+[W1218 20:24:40.782575934 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 373293056 bytes (free: 339410944, total: 25298141184).
+[W1218 20:24:51.680266377 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 526385152 bytes (free: 211484672, total: 25298141184).
+обучение: 5879 высказываний, 7200390 кадров
+модель: arch=bilstm input=39 hidden=256 layers=2 classes=40 input_kind=mfcc params=2205736 device=cuda
+  iter0 epoch1: loss=3.2899 acc=0.1165 val_loss=3.1784 val_acc=0.1181
+  iter0 epoch2: loss=3.1326 acc=0.1374 val_loss=3.0247 val_acc=0.1410
+  iter0 epoch3: loss=3.0103 acc=0.1514 val_loss=2.9333 val_acc=0.1554
+  iter1 epoch1: loss=1.2454 acc=0.7011 val_loss=1.1296 val_acc=0.6519
+  iter1 epoch2: loss=1.0489 acc=0.7383 val_loss=1.0976 val_acc=0.6623
+  iter1 epoch3: loss=0.9411 acc=0.7577 val_loss=1.1040 val_acc=0.6621
+  iter2 epoch1: loss=0.7876 acc=0.8327 val_loss=0.8847 val_acc=0.7558
+  iter2 epoch2: loss=0.7422 acc=0.8440 val_loss=0.9016 val_acc=0.7481
+  iter2 epoch3: loss=0.6990 acc=0.8511 val_loss=0.9173 val_acc=0.7417
+чекпойнты сохранены в checkpoints/gop20_bilstm_r2
+ELAPSED 2220.729
+DONE Fri Dec 18 20:58:51 UTC 2026

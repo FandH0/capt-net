@@ -27,6 +27,7 @@ class FeatureConfig:
     fmax: float = 7600.0
     preemphasis: float = 0.97
     n_mfcc: int = 13
+    input_kind: str = "mfcc"       # "mfcc" | "logmel" (Э7)
     use_delta: bool = True
     use_delta2: bool = True
     cmvn: bool = True

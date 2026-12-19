@@ -19,6 +19,7 @@
 | `prepare_cmu_arctic.py` | манифест из CMU ARCTIC |
 | `prepare_l2arctic.py` | манифест и разметка из L2-ARCTIC |
 | `train_gop.py` | обучение способа 1 (flat start + MLP) |
+| `train_gop_bilstm.py` | Э6: кадровый классификатор на BiLSTM (flat start + Витерби) |
 | `eval_gop.py` | оценка способа 1 на разметке ошибок |
 | `run_cv.py` | кросс-валидация способа 1 по L1 |
 | `run_cv_gop_perphoneme.py` | Э5: общий и пер-фонемный пороги GOP на CV |
@@ -114,6 +115,7 @@ uv run python scripts/train_gop.py --cache data/cache/logmel80_v1 --train train2
 | `--cmudict` | путь к `cmudict.dict` |
 | `--hidden` | размеры скрытых слоёв через запятую |
 | `--context` | кадры контекста слева/справа |
+| `--feature-config` | JSON с переопределением `FeatureConfig` (Э7: `input_kind`, `use_delta`, …) |
 | `--dropout` | dropout |
 | `--realign` | сколько раз реальнировать Витерби (после iter0) |
 | `--epochs` / `--batch-size` / `--lr` / `--seed` | обучение |
@@ -123,6 +125,18 @@ uv run python scripts/train_gop.py --cache data/cache/logmel80_v1 --train train2
 `val_loss`/`val_acc` считаются по Витерби-разметке, построенной текущей моделью
 до обучения итерации (метрика согласованности); `best.pt` — лучший по `val_acc`
 (или по train accuracy, если `--val` не задан).
+
+## train_gop_bilstm.py
+
+```bash
+uv run python scripts/train_gop_bilstm.py --cache data/cache/logmel80_v1 --train train20h --val dev_clean --cmudict data/raw/cmudict.dict --hidden-dim 256 --layers 2 --realign 2 --epochs 3 --batch-size 8 --out checkpoints/gop20_bilstm_r2
+```
+
+Э6: тот же протокол flat start → Витерби → обучение, но модель —
+`FrameBiLSTM` (BiLSTM + линейный кадровый выход). Фразы подаются
+последовательности с padding; loss только по реальным кадрам. Чекпойнт
+помечен `arch="bilstm"` и загружается существующими `load_checkpoint` /
+`run_cv.py` без изменений. `--feature-config` работает так же, как у MLP.
 
 ## eval_gop.py
 
@@ -164,6 +178,8 @@ uv run python scripts/train_ctc.py --cache data/cache/logmel80_v1 --train train2
 | `--dropout` | dropout |
 | `--epochs` / `--batch-size` / `--lr` / `--seed` | обучение |
 | `--device` / `--out` | устройство и чекпойнты `epoch{i}.pt` |
+| `--init-from` | чекпойнт для продолжения обучения (resume) |
+| `--start-epoch` | следующая эпоха (если не задано, берётся из имени файла `epochN.pt`) |
 
 ## eval_ctc.py
 
@@ -253,3 +269,14 @@ uv run python scripts/aggregate_results.py --results-dir results --out results/s
 
 Собирает JSON-результаты в Markdown-таблицы: CV (F1 mean±std) и одиночные
 оценки (precision/recall/диагноз/insertion F1).
+
+## make_presentation_demo.py
+
+```bash
+python scripts/make_presentation_demo.py
+```
+
+Собирает `docs/presentation_demo.pptx` (14 слайдов с заметками докладчика)
+по текущим числам и `docs/presentation.md`. Требуется `python-pptx`; сами
+материалы защиты (`docs/presentation.md`, `docs/presentation_demo.pptx`)
+остаются локальными и в git не входят.

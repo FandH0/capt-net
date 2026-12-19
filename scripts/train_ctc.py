@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import csv
 import os
+import re
 import sys
 
 import numpy as np
@@ -112,6 +113,8 @@ def main() -> int:
     p.add_argument("--lr", type=float, default=1e-3)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--device", default="")
+    p.add_argument("--init-from", default="", help="чекпойнт для продолжения обучения (resume)")
+    p.add_argument("--start-epoch", type=int, default=0, help="следующая эпоха после resume")
     p.add_argument("--out", required=True)
     args = p.parse_args()
 
@@ -138,7 +141,17 @@ def main() -> int:
     ctc_loss = torch.nn.CTCLoss(blank=recognize.BLANK_IDX, zero_infinity=True)
     os.makedirs(args.out, exist_ok=True)
 
-    for epoch in range(1, args.epochs + 1):
+    start_epoch = args.start_epoch
+    if args.init_from:
+        ckpt = torch.load(args.init_from, map_location=device)
+        model.load_state_dict(ckpt["model_state"])
+        if start_epoch == 0:
+            m = re.search(r"epoch(\d+)", os.path.basename(args.init_from))
+            if m:
+                start_epoch = int(m.group(1))
+        print(f"resume из {args.init_from}, продолжаем с эпохи {start_epoch + 1}", flush=True)
+
+    for epoch in range(start_epoch + 1, args.epochs + 1):
         model.train()
         total = 0.0
         n_batches = 0
