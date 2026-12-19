@@ -26,7 +26,6 @@ mispronunciation detection and diagnosis).
 | [Веб-тренажёр](web-trainer.md) | Gradio-прототип, сценарий ученика |
 | [Скрипты](scripts.md) | CLI-справочник всех скриптов |
 | [API](api.md) | Справочник пакета `capt_net` |
-| [Дорожная карта](roadmap.md) | Что сделано и что осталось |
 
 ## Ключевые факты
 
