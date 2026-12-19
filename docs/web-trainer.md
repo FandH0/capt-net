@@ -1,7 +1,7 @@
 # Веб-тренажёр
 
-Реализация — `app/app.py` (прототип на **Gradio 6**, способ 1 — GOP с
-FrameBiLSTM, CPU).
+Реализация — `app/app.py` (прототип на **Gradio 6**, CPU): GOP с FrameBiLSTM
+по умолчанию; CTC-чекпойнт поддерживается и определяется автоматически.
 Собственный FastAPI-интерфейс не планируется: Gradio остаётся страницей
 тренажёра.
 
@@ -47,13 +47,29 @@ uv run python scripts/make_demo_checkpoint.py --out checkpoints/gop/demo.pt
 uv run python app/app.py --checkpoint checkpoints/gop/demo.pt --cmudict data/raw/cmudict.dict
 ```
 
+### Тестовый запуск CTC100
+
+Просто передайте CTC-чекпойнт — приложение само увидит ключ `ctc_phones`
+и включит режим CTC (порог и `--variant` в нём не используются):
+
+```bash
+uv run python app/app.py --checkpoint checkpoints/ctc100_l2/epoch3.pt --cmudict data/raw/cmudict.dict
+```
+
+Другие CTC-варианты: `ctc100_l2_e8/epoch8.pt` (8 эпох) и
+`ctc100_l3_e8/epoch8.pt` (3 слоя, 8 эпох). В режиме CTC подсказки включают
+замены, пропуски и список лишних звуков (вставок); в таблице подробностей
+колонка «Оценка» содержит 1.0 для верной и 0.0 для ошибочной фонемы.
+Принудительно режим можно задать флагом `--method ctc` (или `gop`).
+
 После старта Gradio напечатает адрес (по умолчанию `http://127.0.0.1:7860`).
 В Windows PowerShell команду вставляйте одной строкой: перенос строки `\` из
 bash там не работает.
 
 Аргументы: `--checkpoint`, `--cmudict`, `--variant`
 (`posterior|lpr|lpr_freq`), `--threshold` (по умолчанию 0.5 для posterior,
--3.4297 для FrameBiLSTM lpr, 0.0 для MLP lpr), `--server-name`, `--server-port`.
+-3.4297 для FrameBiLSTM lpr, 0.0 для MLP lpr), `--method auto|gop|ctc`,
+`--server-name`, `--server-port`.
 
 ## Технические решения
 
@@ -81,5 +97,6 @@ bash там не работает.
 - порог общий для всех фонем; пер-фонемные пороги в UI пока не подключены;
 - эталонные аудиозаписи CMU ARCTIC для прослушивания пока не добавлены —
   показывается только текстовая цепочка фонем;
-- способ 2 (CTC, список вставок) в UI пока не подключён;
+- CTC-режим можно запустить тем же `app.py`, но отдельного переключателя
+  между GOP и CTC в интерфейсе нет — тип определяется по чекпойнту;
 - публичная копия (Hugging Face Spaces) — по желанию.

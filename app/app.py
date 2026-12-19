@@ -26,13 +26,14 @@ from datetime import datetime
 from typing import Any
 
 import numpy as np
+import torch
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
 import gradio as gr  # noqa: E402
 
-from capt_net import lexicon  # noqa: E402
+from capt_net import inference_ctc, lexicon  # noqa: E402
 from capt_net.features import wave_to_logmel  # noqa: E402
 from capt_net.gop import GopConfig  # noqa: E402
 from capt_net.inference import answer_from_logmel, load_checkpoint  # noqa: E402
@@ -67,10 +68,11 @@ EXAMPLE_PHRASES = [
 
 COLOR_MAP = {"верно": "#16a34a", "ошибка": "#dc2626"}
 
-DETAIL_HEADERS = ["Фонема", "Вердикт", "GOP-score", "Прозвучало", "Подсказка"]
+DETAIL_HEADERS_GOP = ["Фонема", "Вердикт", "GOP-score", "Прозвучало", "Подсказка"]
+DETAIL_HEADERS_CTC = ["Фонема", "Вердикт", "Оценка", "Прозвучало", "Подсказка"]
 HISTORY_HEADERS = ["№", "Время", "Фраза", "Ошибок", "Верно, %", "Краткий итог"]
 
-ABOUT_MARKDOWN = """
+ABOUT_GOP_MARKDOWN = """
 **Как это работает.** Запись приводится к 16 кГц моно, из неё считаются MFCC
 с Δ/ΔΔ; нейросеть (MLP или FrameBiLSTM) предсказывает фонемы по кадрам, Витерби
 выравнивает их на ожидаемую цепочку, а GOP-score сравнивается с порогом.
@@ -80,6 +82,18 @@ ABOUT_MARKDOWN = """
 **Ограничения.** Это учебный прототип GOP: он не видит вставки лишних звуков,
 чувствителен к качеству записи и микрофону; фонемы берутся из CMUdict
 (первое произношение слова). Ошибки модели не являются медицинской оценкой.
+"""
+
+ABOUT_CTC_MARKDOWN = """
+**Как это работает.** Запись приводится к 16 кГц моно, из неё считаются MFCC
+с Δ/ΔΔ; BiLSTM предсказывает распределение фонем по кадрам, CTC-loss обучает
+распознаватель, жадное декодирование даёт цепочку, а расстояние Левенштейна
+сравнивает её с ожидаемой. Результат: замены, пропуски и вставки.
+
+**Ограничения.** Это учебный прототип CTC: ошибка распознавания может стать
+ложной тревогой; порог не используется, но качество зависит от микрофона
+и домена речи. Фонемы ожидаемой цепочки берутся из CMUdict (первое
+произношение слова). Ошибки модели не являются медицинской оценкой.
 """
 
 
@@ -104,8 +118,9 @@ def analyze_wave(
     model,
     cfg,
     cmudict: dict[str, list[list[str]]],
-    gop_cfg: GopConfig,
+    gop_cfg: GopConfig | None,
     device: str,
+    method: str = "gop",
 ) -> Answer:
     """Полный инференс одной записи; общий код для UI и тестов."""
     phrase = (phrase or "").strip()
@@ -143,6 +158,10 @@ def analyze_wave(
         raise ValueError("В фразе нет слов, известных CMUdict.")
 
     logmel = wave_to_logmel(wave, int(sr), cfg)
+    if method == "ctc":
+        return inference_ctc.answer_from_logmel(model, logmel, phonemes, cfg, device)
+    if gop_cfg is None:
+        raise ValueError("Для GOP-режима не задан GopConfig.")
     return answer_from_logmel(model, logmel, phonemes, cfg, gop_cfg, device)
 
 
@@ -158,13 +177,15 @@ def build_demo(
     model,
     cfg,
     cmudict: dict[str, list[list[str]]],
-    gop_cfg: GopConfig,
+    gop_cfg: GopConfig | None,
     device: str,
     checkpoint: str = "",
+    method: str = "gop",
 ) -> gr.Blocks:
     """Собирает Gradio-интерфейс; вынесено отдельно для тестирования."""
     initial_phrase = "sheep"
     checkpoint_name = os.path.basename(os.path.dirname(checkpoint)) or os.path.basename(checkpoint)
+    detail_headers = DETAIL_HEADERS_CTC if method == "ctc" else DETAIL_HEADERS_GOP
 
     def phrase_markdown(phrase: str) -> str:
         return describe_phrase(phrase, cmudict)
@@ -172,7 +193,7 @@ def build_demo(
     def predict(phrase: str, audio: Any, history: list[dict] | None):
         history = list(history or [])
         try:
-            ans = analyze_wave(phrase, audio, model, cfg, cmudict, gop_cfg, device)
+            ans = analyze_wave(phrase, audio, model, cfg, cmudict, gop_cfg, device, method)
         except Exception as exc:  # noqa: BLE001 — показываем ошибку в UI
             msg = f"⚠️ {exc}"
             return None, "", msg, [], history_rows(history), history
@@ -206,6 +227,8 @@ def build_demo(
                 f"({accuracy:.0f} % фонем верно).\n\n{comparison}"
             )
             lines = [f"- {v.diagnosis or f'фонема /{v.phoneme}/ — ошибка'}" for v in errors]
+            if ans.insertions:
+                lines.append("- лишние звуки (вставки): " + ", ".join(f"/{p}/" for p in ans.insertions))
             diagnosis = "**Что исправить:**\n" + "\n".join(lines)
 
         tokens = [
@@ -270,7 +293,7 @@ def build_demo(
                 diagnosis = gr.Markdown("")
         with gr.Accordion("Подробности по фонемам", open=False):
             details = gr.Dataframe(
-                headers=DETAIL_HEADERS,
+                headers=detail_headers,
                 type="array",
                 value=[],
                 interactive=False,
@@ -291,11 +314,16 @@ def build_demo(
                 "время, фраза, число ошибок и краткий итог."
             )
         with gr.Accordion("О модели и ограничениях", open=False):
-            gr.Markdown(ABOUT_MARKDOWN)
-            gr.Markdown(
-                f"Модель: `{checkpoint_name or 'GOP'}` · вариант: "
-                f"`{gop_cfg.variant}` · порог: `{gop_cfg.threshold:g}` · устройство: `{device}`."
-            )
+            gr.Markdown(ABOUT_CTC_MARKDOWN if method == "ctc" else ABOUT_GOP_MARKDOWN)
+            if method == "ctc":
+                gr.Markdown(
+                    f"Модель: `{checkpoint_name or 'CTC'}` · режим: `CTC` · устройство: `{device}`."
+                )
+            else:
+                gr.Markdown(
+                    f"Модель: `{checkpoint_name or 'GOP'}` · вариант: "
+                    f"`{gop_cfg.variant}` · порог: `{gop_cfg.threshold:g}` · устройство: `{device}`."
+                )
 
         history_state = gr.State([])
 
@@ -324,6 +352,8 @@ def main() -> int:
     p.add_argument("--threshold", type=float, default=None,
                    help="порог GOP; пусто — 0.0 для MLP lpr, -3.4297 для FrameBiLSTM lpr, "
                         "0.5 для posterior")
+    p.add_argument("--method", default="auto", choices=["auto", "gop", "ctc"],
+                   help="тип модели: auto определяет CTC по ключу ctc_phones в чекпойнте")
     p.add_argument("--server-name", default=None, help="адрес сервера Gradio")
     p.add_argument("--server-port", type=int, default=None, help="порт Gradio")
     args = p.parse_args()
@@ -340,32 +370,41 @@ def main() -> int:
         return 1
 
     device = "cpu"  # тренажёр работает на CPU (план: ответ за 3–5 с)
-    model, cfg, phones, idx_to_phone = load_checkpoint(args.checkpoint, device)
     cmudict = lexicon.parse_cmudict(args.cmudict)
 
-    if args.threshold is not None:
-        threshold = args.threshold
-    elif args.variant == "posterior":
-        threshold = 0.5
-    elif args.variant == "lpr" and getattr(model, "is_sequence_model", False):
-        # среднее CV-порогов FrameBiLSTM (gop20_bilstm_r2); для итогового
-        # порога на всех 24 дикторах нужен отдельный прогон на L2.
-        threshold = -3.4297
-    else:
-        threshold = 0.0
-    priors = None
-    if args.priors:
-        with open(args.priors, encoding="utf-8") as fh:
-            pri = json.load(fh)
-        priors = pri.get("priors", pri)
-    if args.variant == "lpr_freq" and not priors:
-        p.error("для --variant lpr_freq нужен --priors")
-    gop_cfg = GopConfig(
-        variant=args.variant, threshold=threshold,
-        priors=priors if args.variant == "lpr_freq" else None,
-    )
+    probe = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
+    method = args.method
+    if method == "auto":
+        method = "ctc" if "ctc_phones" in probe else "gop"
 
-    demo = build_demo(model, cfg, cmudict, gop_cfg, device, args.checkpoint)
+    if method == "ctc":
+        model, cfg = inference_ctc.load_checkpoint(args.checkpoint, device)
+        gop_cfg = None
+    else:
+        model, cfg, phones, idx_to_phone = load_checkpoint(args.checkpoint, device)
+        if args.threshold is not None:
+            threshold = args.threshold
+        elif args.variant == "posterior":
+            threshold = 0.5
+        elif args.variant == "lpr" and getattr(model, "is_sequence_model", False):
+            # среднее CV-порогов FrameBiLSTM (gop20_bilstm_r2); для итогового
+            # порога на всех 24 дикторах нужен отдельный прогон на L2.
+            threshold = -3.4297
+        else:
+            threshold = 0.0
+        priors = None
+        if args.priors:
+            with open(args.priors, encoding="utf-8") as fh:
+                pri = json.load(fh)
+            priors = pri.get("priors", pri)
+        if args.variant == "lpr_freq" and not priors:
+            p.error("для --variant lpr_freq нужен --priors")
+        gop_cfg = GopConfig(
+            variant=args.variant, threshold=threshold,
+            priors=priors if args.variant == "lpr_freq" else None,
+        )
+
+    demo = build_demo(model, cfg, cmudict, gop_cfg, device, args.checkpoint, method=method)
     launch_kwargs: dict[str, Any] = {}
     if args.server_name:
         launch_kwargs["server_name"] = args.server_name
