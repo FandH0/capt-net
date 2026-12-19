@@ -29,11 +29,13 @@ checkpoints/
 runs/                 # логи TensorBoard
 *.pt
 *.pth
+*.pid
 *.wav
 *.flac
 
 # ---------- Gradio ----------
 .gradio/
+gradio/
 flagged/
 
 # ---------- Системные файлы ----------

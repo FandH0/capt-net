@@ -1,7 +1,7 @@
 [project]
 name = "capt-net"
 version = "0.1.0"
-description = "Computer assisted pronounciation training"
+description = "Computer-assisted pronunciation training"
 authors = [
     { name = "Ilya_Kamyshov", email = "ilyakamyshov@gmail.com" }
 ]
