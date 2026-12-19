@@ -74,7 +74,6 @@ uv run python scripts/aggregate_results.py --results-dir results --out results/s
 | Э4 | Варианты GOP | `run_cv.py --variant posterior|lpr|lpr_freq`; для `lpr_freq` — `--priors results/gop_priors_train20h.json` |
 | Э5 | Общий порог vs порог по фонемам | `run_cv_gop_perphoneme.py` (подбор порогов на train-части фолда) |
 | Э6–Э9 | Архитектура, признаки, flat start, объём данных для CTC | параметры `train_gop.py` / `train_ctc.py`, затем оценка |
-| Э10 | Речь неносителей в обучении (отложен) | — |
 
 Подробно про метрики и протокол — в `docs/experiments.md` и `docs/evaluation.md`.
 

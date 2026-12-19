@@ -16,8 +16,6 @@ JSON/CSV-результаты экспериментов (в git; данные �
 - `gop20_r2_ctx0_cv_lpr.json`, `gop20_r2_ctx1_cv_lpr.json`,
   `gop20_r2_nodelta_cv_lpr.json`, `gop20_r2_logmel_cv_lpr.json` — Э7
   (контекст, MFCC без Δ/ΔΔ, log-mel).
-- `ctc100_l2_e10_pilot_fold5.json` — пилот Э10: обучение на LibriSpeech + 19 ч
-  неразмеченной L2-речи (без Vietnamese), тест только fold5 (Vietnamese).
 - `gop20_r0_cv_lpr.json`, `gop20_r1_cv_lpr.json` — Э8 (realign 0/1).
 - `gop20_r2_cv_posterior.json`, `gop20_r2_cv_lpr_freq.json` — Э4.
 - `gop20_r2_cv_perphoneme.json` — Э5 (общий vs пер-фонемный порог).

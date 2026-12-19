@@ -22,7 +22,7 @@ mispronunciation detection and diagnosis).
 | [Способ 1: GOP](method1-gop.md) | MLP, flat start, Витерби, GOP, диагноз, пороги |
 | [Способ 2: CTC](method2-ctc.md) | BiLSTM, CTCLoss, декодирование, Левенштейн |
 | [Оценка](evaluation.md) | Метрики, кросс-валидация по L1 |
-| [Эксперименты](experiments.md) | Э1–Э10, журнал экспериментов |
+| [Эксперименты](experiments.md) | Э1–Э9, журнал экспериментов |
 | [Веб-тренажёр](web-trainer.md) | Gradio-прототип, сценарий ученика |
 | [Скрипты](scripts.md) | CLI-справочник всех скриптов |
 | [API](api.md) | Справочник пакета `capt_net` |
