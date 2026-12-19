@@ -33,7 +33,14 @@
 
 ## Запуск
 
-Перед запуском нужны чекпоинт способа 1 и CMUdict. Для обученной модели:
+Для демо используется CTC100 (3 слоя, 8 эпох): тип модели определяется
+автоматически.
+
+```bash
+uv run python app/app.py --checkpoint checkpoints/ctc100_l3_e8/epoch8.pt --cmudict data/raw/cmudict.dict
+```
+
+GOP-вариант (FrameBiLSTM):
 
 ```bash
 uv run python app/app.py --checkpoint checkpoints/gop20_bilstm_r2/best.pt --cmudict data/raw/cmudict.dict --variant lpr --threshold -3.4297
@@ -47,16 +54,17 @@ uv run python scripts/make_demo_checkpoint.py --out checkpoints/gop/demo.pt
 uv run python app/app.py --checkpoint checkpoints/gop/demo.pt --cmudict data/raw/cmudict.dict
 ```
 
-### Тестовый запуск CTC100
+### Другие CTC-варианты
 
 Просто передайте CTC-чекпойнт — приложение само увидит ключ `ctc_phones`
-и включит режим CTC (порог и `--variant` в нём не используются):
+и включит режим CTC (порог и `--variant` в нём не используются). Лучший по F1
+вариант — `ctc100_l2/epoch3.pt`:
 
 ```bash
 uv run python app/app.py --checkpoint checkpoints/ctc100_l2/epoch3.pt --cmudict data/raw/cmudict.dict
 ```
 
-Другие CTC-варианты: `ctc100_l2_e8/epoch8.pt` (8 эпох) и
+Варианты: `ctc100_l2_e8/epoch8.pt` (2 слоя, 8 эпох) и основной демо-чекпойнт
 `ctc100_l3_e8/epoch8.pt` (3 слоя, 8 эпох). В режиме CTC подсказки включают
 замены, пропуски и список лишних звуков (вставок); в таблице подробностей
 колонка «Оценка» содержит 1.0 для верной и 0.0 для ошибочной фонемы.
@@ -76,9 +84,9 @@ bash там не работает.
 - **Сервер на Python, PyTorch на CPU** — тот же код признаков и моделей из
   репозитория. Цель: ответ за 3–5 с.
 - **Gradio** даёт готовый компонент записи с микрофона и загрузки файла.
-- Демо использует **FrameBiLSTM** `gop20_bilstm_r2` (лучший F1 среди
-  GOP-вариантов, 0.2880). Порог −3.4297 — среднее CV-порогов по шести фолдам;
-  для итогового порога на всех 24 дикторах нужен отдельный прогон.
+- Основной демо-чекпойнт — **CTC100** `ctc100_l3_e8/epoch8.pt` (3 слоя,
+  8 эпох). GOP-вариант `gop20_bilstm_r2` (лучший F1 среди GOP, 0.2880)
+  использует порог −3.4297 — среднее CV-порогов по шести фолдам.
 - `gr.Audio(type="numpy")` в Gradio 6 отдаёт **int16 −32768…32767** — в
   `analyze_wave` массив приводится к float −1…1 (иначе все фонемы уходят в AH).
 - Звук из браузера приходит с частотой 44,1/48 кГц → `wave_to_logmel` и

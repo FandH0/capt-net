@@ -42,6 +42,7 @@ GREEN_PALE = c("EAF7EE")
 WHITE = c("FFFFFF")
 BG = c("F6F8FB")
 BORDER = c("DCE4EE")
+CORNER_IN = 0.12  # одинаковый абсолютный радиус у всех основных прямоугольников
 
 
 # ---------------------------------------------------------------------------
@@ -59,7 +60,10 @@ def rect(slide, x, y, w, h, fill, *, line=None, rounded=True, radius=0.10):
         shape.line.width = Pt(1)
     if rounded:
         try:
-            shape.adjustments[0] = radius
+            if radius >= 0.45:  # круги/овалы
+                shape.adjustments[0] = 0.5
+            else:
+                shape.adjustments[0] = min(0.5, CORNER_IN / max(min(w, h), 0.01))
         except Exception:
             pass
     shape.shadow.inherit = False
@@ -245,23 +249,32 @@ def build(notes: dict[int, str]) -> Presentation:
         size=28, color=WHITE)
     txt(slide, 0.85, 3.58, 10.4, 0.55, "GOP и CTC на LibriSpeech + L2-ARCTIC",
         size=19, color=c("A7D8DD"))
-    for i, label in enumerate(["GOP", "CTC", "BiLSTM"]):
-        pill(slide, 0.87 + i * 1.25, 4.55, 1.06, 0.45, label,
-             fill=c("1C4768"), color=WHITE, size=12)
-    txt(slide, 0.87, 6.55, 11.5, 0.35, "19.12.2026  ·  демоверсия  ·  RTX 3090  ·  Python / PyTorch",
+    txt(slide, 0.87, 6.55, 11.5, 0.35, "19.12.2026  ·  RTX 3090  ·  Python / PyTorch",
         size=12, color=c("9FB7C9"))
     slide.notes_slide.notes_text_frame.text = notes.get(1, "")
 
     # 2 — problem -----------------------------------------------------------
-    slide = new_slide(prs, 2, "ЗАДАЧА", "Не оценка, а диагноз")
+    slide = new_slide(prs, 2, "ЗАДАЧА", "Форма ответа")
     card(slide, 0.68, 1.52, 5.25, 4.72, fill=WHITE)
     txt(slide, 0.95, 1.75, 4.6, 0.35, "ПРИМЕР ОШИБКИ", size=11, bold=True, color=TEAL)
-    txt(slide, 0.93, 2.18, 4.8, 0.95, "see  →  she", size=40, bold=True, color=NAVY)
-    pill(slide, 0.96, 3.28, 2.12, 0.44, "ожидалось  /S IY/", fill=TEAL_PALE, color=TEAL, size=12.5)
-    pill(slide, 3.23, 3.28, 2.18, 0.44, "прозвучало  /SH IY/", fill=ROSE_PALE, color=ROSE, size=12.5)
-    txt(slide, 0.96, 4.04, 4.55, 1.4,
+    # ожидаемые фонемы → прозвучавшие; слова ниже, по центру под своими фонемами
+    txt(slide, 0.92, 2.18, 1.9, 0.28, "ОЖИДАЛОСЬ", size=10.2, bold=True, color=TEAL,
+        align=PP_ALIGN.CENTER)
+    txt(slide, 0.92, 2.50, 1.9, 0.55, "/B AE D/", size=24, bold=True, color=NAVY,
+        align=PP_ALIGN.CENTER)
+    txt(slide, 0.92, 3.08, 1.9, 0.50, "bad", size=25, bold=True, color=NAVY,
+        align=PP_ALIGN.CENTER)
+    txt(slide, 2.82, 2.47, 0.55, 0.60, "→", size=30, bold=True, color=MUTED,
+        align=PP_ALIGN.CENTER)
+    txt(slide, 3.40, 2.18, 2.15, 0.28, "ПРОЗВУЧАЛО", size=10.2, bold=True, color=ROSE,
+        align=PP_ALIGN.CENTER)
+    txt(slide, 3.40, 2.50, 2.15, 0.55, "/B EH D/", size=24, bold=True, color=NAVY,
+        align=PP_ALIGN.CENTER)
+    txt(slide, 3.40, 3.08, 2.15, 0.50, "bed", size=25, bold=True, color=NAVY,
+        align=PP_ALIGN.CENTER)
+    txt(slide, 0.96, 3.98, 4.6, 1.15,
         "Нужно не просто сказать «плохо», а указать,\nкакая фонема ошибочна и что прозвучало вместо неё.",
-        size=17, color=INK)
+        size=15.5, color=INK)
     txt(slide, 0.96, 5.62, 4.5, 0.35, "CAPT / MDD  ·  тренировка произношения", size=10.5,
         bold=True, color=MUTED)
     rows = [
@@ -272,7 +285,7 @@ def build(notes: dict[int, str]) -> Presentation:
     for i, (number, title, body) in enumerate(rows):
         y = 1.52 + i * 1.59
         card(slide, 6.26, y, 6.36, 1.35, fill=WHITE)
-        rect(slide, 6.44, y + 0.28, 0.72, 0.72, TEAL if i != 2 else AMBER, rounded=True, radius=0.5)
+        rect(slide, 6.44, y + 0.28, 0.72, 0.72, TEAL, rounded=True, radius=0.5)
         txt(slide, 6.44, y + 0.40, 0.72, 0.45, number, size=14, bold=True, color=WHITE,
             align=PP_ALIGN.CENTER)
         txt(slide, 7.38, y + 0.20, 4.95, 0.33, title, size=18, bold=True, color=NAVY)
@@ -280,21 +293,21 @@ def build(notes: dict[int, str]) -> Presentation:
     slide.notes_slide.notes_text_frame.text = notes.get(2, "")
 
     # 3 — data --------------------------------------------------------------
-    slide = new_slide(prs, 3, "ДАННЫЕ", "Данные и честный протокол")
+    slide = new_slide(prs, 3, "ДАННЫЕ", "Данные")
     data_cards = [
-        (0.68, "TRAIN", "100,45 ч", "LibriSpeech train-clean-100",
-         ["28 539 фраз · 251 диктор", "Обучение весов с нуля", "GOP и Э6/Э7 — подвыборка 20 ч"], TEAL, TEAL_PALE),
-        (4.58, "DEV", "5,37 ч", "LibriSpeech dev-clean",
-         ["2 703 фразы", "val_PER у CTC · val_acc у GOP", "Выбор эпох; в тест не входит"], AMBER, AMBER_PALE),
-        (8.48, "TEST", "3 599 фраз", "L2-ARCTIC, размеченная часть",
-         ["24 диктора · 6 групп L1", "Только независимая оценка", "Веса моделей на L2 не учат"], ROSE, ROSE_PALE),
+        (0.68, "TRAIN", "28 539 фраз", "100,45 ч", "251 диктор", "loss, accuracy", TEAL, TEAL_PALE),
+        (4.58, "DEV", "2 703 фразы", "5,37 ч", "40 дикторов", "val_PER, val_acc", AMBER, AMBER_PALE),
+        (8.48, "TEST", "3 599 фраз", "3,64 ч", "24 диктора",
+         "precision, recall, F1, точность диагноза, insertion F1", ROSE, ROSE_PALE),
     ]
-    for x, tag, value, name, lines, accent, pale in data_cards:
+    for x, tag, n_utts, duration, speakers, metrics, accent, pale in data_cards:
         card(slide, x, 1.52, 3.84, 3.95, fill=WHITE)
         pill(slide, x + 0.22, 1.72, 1.1, 0.34, tag, fill=accent, color=WHITE, size=10.5)
-        txt(slide, x + 0.22, 2.22, 3.35, 0.62, value, size=27, bold=True, color=NAVY)
-        txt(slide, x + 0.22, 2.86, 3.35, 0.36, name, size=12.5, bold=True, color=MUTED)
-        bullets(slide, x + 0.22, 3.37, 3.42, 1.9, lines, size=12.8, spacing=4)
+        txt(slide, x + 0.22, 2.07, 3.4, 0.5, n_utts, size=23.5, bold=True, color=NAVY)
+        txt(slide, x + 0.22, 2.58, 3.4, 0.45, duration, size=21, bold=True, color=accent)
+        txt(slide, x + 0.22, 3.12, 3.4, 0.35, speakers, size=13.5, color=MUTED)
+        txt(slide, x + 0.22, 3.68, 3.4, 0.25, "МЕТРИКИ", size=10.2, bold=True, color=MUTED)
+        txt(slide, x + 0.22, 3.98, 3.4, 1.1, metrics, size=12.5, color=INK)
     banner(slide, "CV: leave-one-L1-group-out · 6 фолдов · mean ± std F1 по test-фолдам", y=5.72, fill=TEAL, size=14.5)
     txt(slide, 0.85, 6.56, 11.8, 0.32,
         "В каждом фолде 4 диктора одной L1 — test (599–600 фраз); остальные 20 — train-часть только для порога GOP.",
@@ -543,14 +556,15 @@ def build(notes: dict[int, str]) -> Presentation:
     card(slide, 0.68, 1.50, 6.05, 2.10, fill=NAVY, border=None)
     txt(slide, 0.93, 1.65, 5.5, 0.26, "ЗАПУСК НА CPU", size=10.5, bold=True, color=c("8BD5D1"))
     txt(slide, 0.93, 1.98, 5.58, 1.45,
-        "uv run python app/app.py \\\n  --checkpoint checkpoints/gop20_bilstm_r2/best.pt \\\n  --cmudict data/raw/cmudict.dict \\\n  --variant lpr --threshold -3.4297",
+        "uv run python app/app.py \\\n  --checkpoint checkpoints/ctc100_l3_e8/epoch8.pt \\\n  --cmudict data/raw/cmudict.dict",
         size=10.7, color=WHITE, font="Consolas")
     card(slide, 0.68, 3.82, 6.05, 2.05, fill=WHITE)
     txt(slide, 0.93, 3.99, 5.5, 0.3, "В GRADIO-ПРОТОТИПЕ", size=11, bold=True, color=TEAL)
     bullets(slide, 0.93, 4.35, 5.55, 1.35, [
         "эталонная цепочка фонем и загрузка аудио",
-        "подробная таблица с GOP-score и диагнозом",
+        "подробная таблица с оценками и диагнозом",
         "история попыток и сравнение с прошлой",
+        "режим CTC100 — по выбранному чекпойнту",
     ], size=12.3, spacing=3)
     stat(slide, 8.88, 1.50, 3.74, 1.50, "0.3631", "лучший F1: CTC100 · 2 слоя · 3 эпохи · std 0.0938",
          fill=TEAL_PALE, accent=TEAL, value_size=31, label_size=11.2)

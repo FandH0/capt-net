@@ -165,16 +165,23 @@ uv run python scripts/aggregate_results.py --results-dir results --out results/s
 
 ## Веб-тренажёр
 
-Перед запуском нужны чекпоинт способа 1 и CMUdict. Для обученной модели:
+Для демо используется CTC100 (3 слоя, 8 эпох); тип модели определяется
+автоматически:
 
 ```bash
-uv run python app/app.py --checkpoint checkpoints/gop20_bilstm_r2/best.pt --cmudict data/raw/cmudict.dict --variant lpr --threshold -3.4297
+uv run python app/app.py --checkpoint checkpoints/ctc100_l3_e8/epoch8.pt --cmudict data/raw/cmudict.dict
 ```
 
-Тестовый запуск CTC100 (тип модели определяется автоматически):
+Лучший по F1 вариант CTC100 (2 слоя, 3 эпохи):
 
 ```bash
 uv run python app/app.py --checkpoint checkpoints/ctc100_l2/epoch3.pt --cmudict data/raw/cmudict.dict
+```
+
+GOP-вариант (FrameBiLSTM):
+
+```bash
+uv run python app/app.py --checkpoint checkpoints/gop20_bilstm_r2/best.pt --cmudict data/raw/cmudict.dict --variant lpr --threshold -3.4297
 ```
 
 Если модели ещё нет, сервер можно проверить на демо-чекпоинте (случайные веса):
@@ -187,7 +194,7 @@ uv run python app/app.py --checkpoint checkpoints/gop/demo.pt --cmudict data/raw
 Ученик выбирает фразу (или вводит свою), видит эталонную цепочку фонем,
 записывает её с микрофона или загружает аудиофайл. Результат: зелёные
 фонемы — верно, красные — ошибка с подсказкой «вместо /X/ прозвучало /Y/»;
-ниже — подробная таблица по фонемам с GOP-score, история попыток в сессии,
+ниже — подробная таблица по фонемам с оценками и диагнозом, история попыток в сессии,
 сравнение с предыдущей попыткой той же фразы и кнопка очистки истории.
 
 ## Частые проблемы
