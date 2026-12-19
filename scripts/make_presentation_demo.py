@@ -543,7 +543,7 @@ def build(notes: dict[int, str]) -> Presentation:
     card(slide, 0.68, 1.50, 6.05, 2.10, fill=NAVY, border=None)
     txt(slide, 0.93, 1.65, 5.5, 0.26, "ЗАПУСК НА CPU", size=10.5, bold=True, color=c("8BD5D1"))
     txt(slide, 0.93, 1.98, 5.58, 1.45,
-        "uv run python app/app.py \\\n  --checkpoint checkpoints/gop20_r2/best.pt \\\n  --cmudict data/raw/cmudict.dict \\\n  --variant lpr --threshold -2.1974876290149794",
+        "uv run python app/app.py \\\n  --checkpoint checkpoints/gop20_bilstm_r2/best.pt \\\n  --cmudict data/raw/cmudict.dict \\\n  --variant lpr --threshold -3.4297",
         size=10.7, color=WHITE, font="Consolas")
     card(slide, 0.68, 3.82, 6.05, 2.05, fill=WHITE)
     txt(slide, 0.93, 3.99, 5.5, 0.3, "В GRADIO-ПРОТОТИПЕ", size=11, bold=True, color=TEAL)

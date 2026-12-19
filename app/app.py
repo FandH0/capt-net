@@ -2,7 +2,7 @@
 
 Запуск::
 
-    uv run python app/app.py --checkpoint checkpoints/gop/best.pt \
+    uv run python app/app.py --checkpoint checkpoints/gop20_bilstm_r2/best.pt \
         --cmudict data/raw/cmudict.dict
 
 Ученик выбирает фразу, записывает её с микрофона (или загружает готовый файл)
@@ -70,34 +70,12 @@ COLOR_MAP = {"верно": "#16a34a", "ошибка": "#dc2626"}
 DETAIL_HEADERS = ["Фонема", "Вердикт", "GOP-score", "Прозвучало", "Подсказка"]
 HISTORY_HEADERS = ["№", "Время", "Фраза", "Ошибок", "Верно, %", "Краткий итог"]
 
-APP_CSS = """
-.gradio-container { max-width: 1240px !important; margin: auto !important; }
-.hero {
-  padding: 22px 26px; border-radius: 20px; margin-bottom: 6px;
-  background: linear-gradient(120deg, #0f2744 0%, #155e75 55%, #0f766e 100%);
-  color: #fff;
-}
-.hero h1 { margin: 0 0 6px 0; font-size: 2rem; font-weight: 750; letter-spacing: -0.02em; }
-.hero p { margin: 0; opacity: 0.93; font-size: 1.02rem; line-height: 1.45; }
-.reference { padding: 10px 14px; border-radius: 12px; background: #f0f9ff; }
-.result-summary { padding: 12px 16px; border-radius: 12px; background: #f8fafc; }
-.diagnosis { padding: 2px 4px; }
-footer { display: none !important; }
-"""
-
-HERO_HTML = """
-<div class="hero">
-  <h1>Тренажёр английского произношения</h1>
-  <p>Выберите слово или фразу, произнесите её в микрофон — и увидите, какие фонемы
-     прозвучали неверно и что, вероятно, прозвучало вместо них.</p>
-</div>
-"""
-
 ABOUT_MARKDOWN = """
 **Как это работает.** Запись приводится к 16 кГц моно, из неё считаются MFCC
-с Δ/ΔΔ; MLP предсказывает фонемы по кадрам, Витерби выравнивает их на ожидаемую
-цепочку, а GOP-score сравнивается с порогом. Красным отмечены фонемы с ошибкой,
-для них показано, какая фонема звучала вероятнее.
+с Δ/ΔΔ; нейросеть (MLP или FrameBiLSTM) предсказывает фонемы по кадрам, Витерби
+выравнивает их на ожидаемую цепочку, а GOP-score сравнивается с порогом.
+Красным отмечены фонемы с ошибкой, для них показано, какая фонема звучала
+вероятнее.
 
 **Ограничения.** Это учебный прототип GOP: он не видит вставки лишних звуков,
 чувствителен к качеству записи и микрофону; фонемы берутся из CMUdict
@@ -139,7 +117,16 @@ def analyze_wave(
         sr, wave = audio
     else:
         wave, sr = audio, cfg.sample_rate
-    wave = np.asarray(wave, dtype=np.float32)
+    wave = np.asarray(wave)
+    # Gradio 6 c type="numpy" отдаёт int16 в диапазоне -32768..32767;
+    # старые версии Gradio и наши тесты — float в диапазоне примерно -1..1.
+    if np.issubdtype(wave.dtype, np.integer):
+        info = np.iinfo(wave.dtype)
+        wave = wave.astype(np.float32) / float(max(abs(info.min), info.max))
+    else:
+        wave = wave.astype(np.float32)
+        if wave.size and float(np.max(np.abs(wave))) > 2.0:
+            wave = wave / 32768.0
     if wave.ndim > 1:
         wave = wave.mean(axis=1)
     if wave.size == 0:
@@ -247,42 +234,41 @@ def build_demo(
         return tokens, diagnosis, summary, details, history_rows(history), history
 
     with gr.Blocks(title="Тренажёр английского произношения") as demo:
-        gr.HTML(HERO_HTML)
+        gr.Markdown(
+            "## Тренажёр английского произношения\n"
+            "Выберите слово или фразу, запишите её с микрофона или загрузите "
+            "аудиофайл и нажмите «Проверить».\n\n"
+            "Зелёные фонемы — верно, красные — ошибка с подсказкой."
+        )
         with gr.Row():
-            with gr.Column(scale=5):
+            with gr.Column():
                 phrase = gr.Dropdown(
                     EXAMPLE_PHRASES,
                     value=initial_phrase,
-                    label="1. Выберите слово или фразу",
-                    info="Можно выбрать пример из списка или ввести свою фразу.",
+                    label="Слово или фраза",
+                    info="Можно выбрать пример или ввести свою фразу.",
                     allow_custom_value=True,
                 )
-                reference = gr.Markdown(
-                    describe_phrase(initial_phrase, cmudict),
-                    elem_classes=["reference"],
-                )
+                reference = gr.Markdown(describe_phrase(initial_phrase, cmudict))
                 mic = gr.Audio(
                     sources=["microphone", "upload"],
                     type="numpy",
-                    label="2. Запишите фразу с микрофона или загрузите аудиофайл",
+                    label="Запись с микрофона или аудиофайл",
                 )
                 with gr.Row():
                     btn = gr.Button("Проверить", variant="primary")
-                    clear = gr.Button("Очистить историю", variant="secondary")
-            with gr.Column(scale=6):
-                summary = gr.Markdown(
-                    "Запишите фразу и нажмите **«Проверить»**.",
-                    elem_classes=["result-summary"],
-                )
+                    clear = gr.Button("Очистить историю")
+            with gr.Column():
+                summary = gr.Markdown("Результат появится здесь.")
                 verdict = gr.HighlightedText(
                     value=[],
-                    label="Фонемы: зелёные — верно, красные — ошибка",
+                    label="Фонемы",
                     color_map=COLOR_MAP,
                     show_legend=True,
                     show_inline_category=False,
                 )
-                diagnosis = gr.Markdown("", elem_classes=["diagnosis"])
-        with gr.Accordion("Подробности по фонемам", open=True):
+                diagnosis = gr.Markdown("")
+        with gr.Accordion("Подробности по фонемам", open=False):
             details = gr.Dataframe(
                 headers=DETAIL_HEADERS,
                 type="array",
@@ -290,7 +276,6 @@ def build_demo(
                 interactive=False,
                 wrap=True,
                 max_height=300,
-                label=None,
             )
         with gr.Accordion("История попыток в этой сессии", open=True):
             history_table = gr.Dataframe(
@@ -300,16 +285,15 @@ def build_demo(
                 interactive=False,
                 wrap=True,
                 max_height=300,
-                label=None,
             )
             gr.Markdown(
-                "Хранятся последние 12 записей в рамках текущей сессии; "
-                "фраза, число ошибок и краткий итог."
+                "Хранятся последние 12 записей в рамках текущей сессии: "
+                "время, фраза, число ошибок и краткий итог."
             )
         with gr.Accordion("О модели и ограничениях", open=False):
             gr.Markdown(ABOUT_MARKDOWN)
             gr.Markdown(
-                f"Модель: `{checkpoint_name or 'GOP MLP'}` · вариант: "
+                f"Модель: `{checkpoint_name or 'GOP'}` · вариант: "
                 f"`{gop_cfg.variant}` · порог: `{gop_cfg.threshold:g}` · устройство: `{device}`."
             )
 
@@ -338,7 +322,8 @@ def main() -> int:
     p.add_argument("--variant", default="lpr", choices=["posterior", "lpr", "lpr_freq"])
     p.add_argument("--priors", default="", help="JSON с частотами фонем (для lpr_freq)")
     p.add_argument("--threshold", type=float, default=None,
-                   help="порог GOP; пусто — 0.0 для lpr, 0.5 для posterior")
+                   help="порог GOP; пусто — 0.0 для MLP lpr, -3.4297 для FrameBiLSTM lpr, "
+                        "0.5 для posterior")
     p.add_argument("--server-name", default=None, help="адрес сервера Gradio")
     p.add_argument("--server-port", type=int, default=None, help="порт Gradio")
     args = p.parse_args()
@@ -360,8 +345,14 @@ def main() -> int:
 
     if args.threshold is not None:
         threshold = args.threshold
+    elif args.variant == "posterior":
+        threshold = 0.5
+    elif args.variant == "lpr" and getattr(model, "is_sequence_model", False):
+        # среднее CV-порогов FrameBiLSTM (gop20_bilstm_r2); для итогового
+        # порога на всех 24 дикторах нужен отдельный прогон на L2.
+        threshold = -3.4297
     else:
-        threshold = 0.5 if args.variant == "posterior" else 0.0
+        threshold = 0.0
     priors = None
     if args.priors:
         with open(args.priors, encoding="utf-8") as fh:
@@ -375,10 +366,7 @@ def main() -> int:
     )
 
     demo = build_demo(model, cfg, cmudict, gop_cfg, device, args.checkpoint)
-    launch_kwargs: dict[str, Any] = {
-        "theme": gr.themes.Soft(primary_hue="teal", secondary_hue="amber"),
-        "css": APP_CSS,
-    }
+    launch_kwargs: dict[str, Any] = {}
     if args.server_name:
         launch_kwargs["server_name"] = args.server_name
     if args.server_port:

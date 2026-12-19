@@ -1,6 +1,7 @@
 # Веб-тренажёр
 
-Реализация — `app/app.py` (прототип на **Gradio 6**, способ 1 — GOP, CPU).
+Реализация — `app/app.py` (прототип на **Gradio 6**, способ 1 — GOP с
+FrameBiLSTM, CPU).
 Собственный FastAPI-интерфейс не планируется: Gradio остаётся страницей
 тренажёра.
 
@@ -35,7 +36,7 @@
 Перед запуском нужны чекпоинт способа 1 и CMUdict. Для обученной модели:
 
 ```bash
-uv run python app/app.py --checkpoint checkpoints/gop20_r2/best.pt --cmudict data/raw/cmudict.dict --variant lpr --threshold -2.1974876290149794
+uv run python app/app.py --checkpoint checkpoints/gop20_bilstm_r2/best.pt --cmudict data/raw/cmudict.dict --variant lpr --threshold -3.4297
 ```
 
 Если модели ещё нет, сервер можно проверить на демо-чекпоинте (случайные веса;
@@ -51,14 +52,19 @@ uv run python app/app.py --checkpoint checkpoints/gop/demo.pt --cmudict data/raw
 bash там не работает.
 
 Аргументы: `--checkpoint`, `--cmudict`, `--variant`
-(`posterior|lpr|lpr_freq`), `--threshold` (по умолчанию 0.0 для lpr, 0.5 для
-posterior), `--server-name`, `--server-port`.
+(`posterior|lpr|lpr_freq`), `--threshold` (по умолчанию 0.5 для posterior,
+-3.4297 для FrameBiLSTM lpr, 0.0 для MLP lpr), `--server-name`, `--server-port`.
 
 ## Технические решения
 
 - **Сервер на Python, PyTorch на CPU** — тот же код признаков и моделей из
   репозитория. Цель: ответ за 3–5 с.
 - **Gradio** даёт готовый компонент записи с микрофона и загрузки файла.
+- Демо использует **FrameBiLSTM** `gop20_bilstm_r2` (лучший F1 среди
+  GOP-вариантов, 0.2880). Порог −3.4297 — среднее CV-порогов по шести фолдам;
+  для итогового порога на всех 24 дикторах нужен отдельный прогон.
+- `gr.Audio(type="numpy")` в Gradio 6 отдаёт **int16 −32768…32767** — в
+  `analyze_wave` массив приводится к float −1…1 (иначе все фонемы уходят в AH).
 - Звук из браузера приходит с частотой 44,1/48 кГц → `wave_to_logmel` и
   `resample_mono` в `capt_net.features` приводят к 16 кГц моно, затем
   `wave_to_logmel` → признаки → `answer_from_logmel` (GOP).

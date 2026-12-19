@@ -168,7 +168,7 @@ uv run python scripts/aggregate_results.py --results-dir results --out results/s
 Перед запуском нужны чекпоинт способа 1 и CMUdict. Для обученной модели:
 
 ```bash
-uv run python app/app.py --checkpoint checkpoints/gop20_r2/best.pt --cmudict data/raw/cmudict.dict --variant lpr --threshold -2.1974876290149794
+uv run python app/app.py --checkpoint checkpoints/gop20_bilstm_r2/best.pt --cmudict data/raw/cmudict.dict --variant lpr --threshold -3.4297
 ```
 
 Если модели ещё нет, сервер можно проверить на демо-чекпоинте (случайные веса):
