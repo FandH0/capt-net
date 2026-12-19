@@ -47,6 +47,9 @@ FORMULAS: list[tuple[str, list[str]]] = [
         r"$X_t = [x_{t-c},\,\ldots,\,x_t,\,\ldots,\,x_{t+c}]$",
         r"$\dim X_t = D\,(2c+1)$",
     ]),
+    ("07_viterbi_dp", [
+        r"$D[t,i] = \log P(i\mid x_t) + \max\{D[t-1,i],\,D[t-1,i-1]\}$",
+    ]),
 ]
 
 

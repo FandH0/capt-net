@@ -276,7 +276,7 @@ uv run python scripts/aggregate_results.py --results-dir results --out results/s
 python scripts/make_presentation_demo.py
 ```
 
-Собирает `docs/presentation_demo.pptx` (24 слайда с заметками докладчика)
+Собирает `docs/presentation_demo.pptx` (27 слайдов с заметками докладчика)
 по текущим числам и `docs/presentation.md`, подставляя PNG-формулы из
 `docs/assets/formulas/`. Требуются `python-pptx` и `Pillow`; сами материалы
 защиты (`docs/presentation.md`, `docs/presentation_demo.pptx`) остаются
@@ -291,3 +291,23 @@ python scripts/make_presentation_demo.py
 Рендерит формулы для слайда «Что означают термины» в `docs/assets/formulas/`
 через matplotlib mathtext со шрифтом STIX. Запускать после изменения формул;
 PNG-файлы коммитятся вместе с генератором презентации.
+
+## make_viterbi_image.py
+
+```bash
+.venv\Scripts\python.exe scripts\make_viterbi_image.py
+```
+
+Рисует решётку Витерби для слайда GOP: строки — ожидаемые фонемы B, AE, D,
+столбцы — кадры, в клетках — log P, оранжевый путь — лучший. Результат:
+`docs/assets/viterbi_trellis.png`.
+
+## make_ctc_images.py
+
+```bash
+.venv\Scripts\python.exe scripts\make_ctc_images.py
+```
+
+Рисует две иллюстрации CTC: несколько путей к одному ответу BAD с формулой
+CTC-loss (`docs/assets/ctc_loss_paths.png`) и таблицу вероятностей «класс ×
+кадр» с argmax и collapse (`docs/assets/ctc_greedy_matrix.png`).
