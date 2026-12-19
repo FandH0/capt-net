@@ -182,9 +182,67 @@ def resample_mono(wave: np.ndarray, orig_sr: int, target_sr: int = 16000) -> np.
     return np.asarray(wave, dtype=np.float32)
 
 
-def wave_to_logmel(wave: np.ndarray, orig_sr: int, cfg: FeatureConfig) -> np.ndarray:
-    """Микрофонный сигнал → log-mel (ресэмпл в 16 кГц + признаки)."""
+def trim_silence(
+    wave: np.ndarray,
+    sample_rate: int,
+    *,
+    top_db: float = 35.0,
+    pad_ms: float = 30.0,
+    frame_ms: float = 25.0,
+    hop_ms: float = 10.0,
+) -> np.ndarray:
+    """Обрезает ведущую и конечную тишину до нарезки на кадры.
+
+    Используется только в Gradio-инференсе: корпусные данные и кэш признаков
+    не проходят через эту функцию. RMS считается по коротким кадрам; активны
+    кадры не тише ``max_rms * 10 ** (-top_db / 20)``. Вокруг найденной речи
+    оставляется ``pad_ms``, чтобы не срезать атаку резкого согласного.
+    """
+    wave = np.asarray(wave, dtype=np.float32)
+    if wave.size == 0:
+        return wave
+    if wave.ndim > 1:
+        wave = wave.mean(axis=1)
+    win = max(1, int(round(sample_rate * frame_ms / 1000.0)))
+    hop = max(1, int(round(sample_rate * hop_ms / 1000.0)))
+    if wave.size < win:
+        return wave
+
+    frames = np.lib.stride_tricks.sliding_window_view(wave, win)[::hop]
+    rms = np.sqrt(np.mean(np.square(frames, dtype=np.float64), axis=1))
+    peak = float(rms.max())
+    if not np.isfinite(peak) or peak <= _EPS:
+        return wave
+
+    threshold = peak * 10.0 ** (-float(top_db) / 20.0)
+    active = np.flatnonzero(rms >= threshold)
+    if active.size == 0:
+        return wave
+
+    pad = int(round(sample_rate * pad_ms / 1000.0))
+    start = max(0, int(active[0]) * hop - pad)
+    end = min(wave.size, int(active[-1]) * hop + win + pad)
+    trimmed = wave[start:end]
+    return trimmed if trimmed.size else wave
+
+
+def wave_to_logmel(
+    wave: np.ndarray,
+    orig_sr: int,
+    cfg: FeatureConfig,
+    *,
+    trim: bool = False,
+    trim_top_db: float = 35.0,
+    trim_pad_ms: float = 30.0,
+) -> np.ndarray:
+    """Микрофонный сигнал → log-mel (ресэмпл в 16 кГц + признаки).
+
+    ``trim=True`` включает обрезку ведущей/конечной тишины — это используется
+    только в Gradio; по умолчанию поведение прежнее.
+    """
     wave = resample_mono(wave, orig_sr, cfg.sample_rate)
+    if trim:
+        wave = trim_silence(wave, cfg.sample_rate, top_db=trim_top_db, pad_ms=trim_pad_ms)
     return log_mel_from_wave(wave, cfg)
 
 

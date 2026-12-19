@@ -79,7 +79,10 @@ cmvn(feats) -> ndarray
 frame_features(logmel, cfg) -> ndarray                  # вход модели
 load_wave(path, sample_rate=16000) -> ndarray           # нужен librosa
 resample_mono(wave, orig_sr, target_sr=16000) -> ndarray
-wave_to_logmel(wave, orig_sr, cfg) -> ndarray
+trim_silence(wave, sample_rate, *, top_db=35.0, pad_ms=30.0,
+             frame_ms=25.0, hop_ms=10.0) -> ndarray
+wave_to_logmel(wave, orig_sr, cfg, *, trim=False,
+               trim_top_db=35.0, trim_pad_ms=30.0) -> ndarray
 cache_dir_name(cfg) -> str
 logmel_path(cache_dir, utt_id) -> str
 save_logmel(cache_dir, utt_id, logmel) -> str

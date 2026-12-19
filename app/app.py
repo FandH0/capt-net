@@ -14,6 +14,7 @@
 - подробная таблица по каждой фонеме (вердикт, числовая оценка, диагноз);
 - история попыток в рамках сессии и сравнение с прошлой попыткой той же фразы;
 - загрузка готового аудиофайла наряду с записью с микрофона;
+- обрезка ведущей/конечной тишины в Gradio перед извлечением признаков;
 - очистка истории.
 """
 from __future__ import annotations
@@ -157,7 +158,7 @@ def analyze_wave(
     if not phonemes:
         raise ValueError("В фразе нет слов, известных CMUdict.")
 
-    logmel = wave_to_logmel(wave, int(sr), cfg)
+    logmel = wave_to_logmel(wave, int(sr), cfg, trim=True)
     if method == "ctc":
         return inference_ctc.answer_from_logmel(model, logmel, phonemes, cfg, device)
     if gop_cfg is None:
