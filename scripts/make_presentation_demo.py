@@ -147,14 +147,12 @@ def load_notes(markdown: str) -> dict[int, str]:
 def new_slide(prs, num: int, kicker: str, title: str) -> object:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     rect(slide, 0, 0, 13.333, 7.5, BG, rounded=False)
-    # left accent strip
-    rect(slide, 0, 0, 0.13, 7.5, AMBER_BRIGHT, rounded=False)
     # small kicker
     txt(slide, 0.65, 0.26, 11.9, 0.25, kicker.upper(), size=10.5, bold=True, color=TEAL)
     # title
     txt(slide, 0.65, 0.48, 12.1, 0.62, title, size=27, bold=True, color=NAVY)
     # accent underline
-    rect(slide, 0.67, 1.12, 0.68, 0.055, AMBER_BRIGHT, rounded=False)
+    rect(slide, 0.67, 1.12, 0.68, 0.055, TEAL_BRIGHT, rounded=False)
     # footer
     rect(slide, 0.65, 7.03, 12.03, 0.012, BORDER, rounded=False)
     txt(slide, 0.65, 7.11, 8.0, 0.22, "CAPT-net  ·  19.12.2026  ·  защита проекта",
@@ -241,9 +239,8 @@ def build(notes: dict[int, str]) -> Presentation:
     # decorative geometry
     rect(slide, 9.9, -1.9, 5.2, 5.2, c("12395A"), rounded=True, radius=0.5)
     rect(slide, 11.25, 4.55, 2.0, 2.0, TEAL, rounded=True, radius=0.5)
-    rect(slide, 0.0, 0.0, 0.18, 7.5, AMBER_BRIGHT, rounded=False)
     txt(slide, 0.85, 1.02, 9.5, 0.35, "CAPT-NET  ·  ПРОТОТИП ТРЕНАЖЁРА", size=12.5,
-        bold=True, color=AMBER_BRIGHT)
+        bold=True, color=TEAL_BRIGHT)
     txt(slide, 0.8, 1.55, 10.9, 1.15, "CAPT-net", size=60, bold=True, color=WHITE)
     txt(slide, 0.85, 2.75, 10.8, 0.75, "Автоматический поиск ошибок произношения фонем",
         size=28, color=WHITE)
@@ -527,7 +524,7 @@ def build(notes: dict[int, str]) -> Presentation:
         "F1 оценивает детекцию размеченных ошибок на акцентированной речи L2.",
         "Полный прогон на 24 дикторах нужен для Э3 и порога тренажёра, а не для CV.",
     ], size=13.2, spacing=4)
-    banner(slide, "Способ 3 (классификатор ошибок на GOP-признаках) отменён и в сравнительные таблицы не входит.",
+    banner(slide, "Оба способа оцениваются на одних и тех же событиях, поэтому результаты GOP и CTC можно сравнивать напрямую.",
            y=5.98, fill=NAVY, size=13.2)
     slide.notes_slide.notes_text_frame.text = notes.get(11, "")
 
@@ -639,24 +636,27 @@ def build(notes: dict[int, str]) -> Presentation:
     slide.notes_slide.notes_text_frame.text = notes.get(16, "")
 
     # 17 — E9: data and epochs -------------------------------------------------
-    slide = new_slide(prs, 17, "Э9", "Э9: данные и эпохи CTC")
+    slide = new_slide(prs, 17, "Э9 · 2 СЛОЯ", "Э9: данные и эпохи CTC")
+    txt(slide, 0.68, 1.36, 11.95, 0.42,
+        "Двухслойная CTC: F1 на L2 в зависимости от объёма данных и числа эпох. Последняя строка — прирост от 8 эпох к 3.",
+        size=14.0, color=INK)
     data = [
-        ["2 слоя", "10 ч", "20 ч", "50 ч", "100 ч"],
+        ["Эпохи", "10 ч", "20 ч", "50 ч", "100 ч"],
         ["3 эпохи", "0.3185", "0.3426", "0.3549", "0.3631"],
         ["8 эпох", "0.3373", "0.3449", "0.3525", "0.3586"],
+        ["Δ (8 − 3)", "+0.0188", "+0.0023", "−0.0024", "−0.0045"],
     ]
-    table(slide, data, 0.68, 1.52, 6.06, 1.60,
-          col_widths=[1.15, 1.22, 1.22, 1.22, 1.25], font_size=11.5, first_col_bold=True)
-    card(slide, 0.68, 3.35, 6.06, 1.32, fill=TEAL_PALE, border=None)
-    txt(slide, 0.92, 3.50, 5.55, 0.32, "dev PER после 8 эпох (2 слоя)", size=11.2, bold=True, color=TEAL)
-    txt(slide, 0.92, 3.88, 5.55, 0.5, "0.3291  ·  0.2819  ·  0.2301  ·  0.1964", size=18, bold=True, color=NAVY)
-    card(slide, 0.68, 4.86, 6.06, 1.06, fill=WHITE)
-    txt(slide, 0.92, 4.97, 5.55, 0.84,
-        "Изменение F1 при переходе с 3 на 8 эпох: +0.0188 / +0.0023 / −0.0024 / −0.0045 для 10/20/50/100 ч.",
-        size=11.8, color=INK)
-    slide.shapes.add_picture(str(CHART_PER), Inches(7.15), Inches(1.66), width=Inches(5.34))
-    banner(slide, "Больше данных повышает F1; дополнительные эпохи дают прирост на 10 и 20 ч, но не на 50 и 100 ч.",
-           y=6.10, fill=TEAL, size=13.4)
+    table(slide, data, 0.68, 1.98, 7.20, 3.05,
+          col_widths=[1.60, 1.40, 1.40, 1.40, 1.40], font_size=13.0, first_col_bold=True)
+    card(slide, 8.20, 1.98, 4.44, 3.05, fill=WHITE)
+    txt(slide, 8.44, 2.15, 3.95, 0.30, "КАК ЧИТАТЬ ТАБЛИЦУ", size=11, bold=True, color=TEAL)
+    bullets(slide, 8.44, 2.54, 3.98, 2.30, [
+        "По столбцам: больше часов — выше F1 на обеих строках.",
+        "По строкам: 8 эпох лучше 3 только на 10 и 20 ч; на 50 и 100 ч — хуже.",
+        "dev PER при 8 эпохах улучшился везде: 0.3291 → 0.1964.",
+    ], size=12.2, spacing=5)
+    banner(slide, "Главное: данные дают устойчивый рост F1; дополнительные эпохи — только на малых объёмах.",
+           y=5.55, fill=TEAL, size=14)
     slide.notes_slide.notes_text_frame.text = notes.get(17, "")
 
     # 18 — E9: layers -----------------------------------------------------------
@@ -713,22 +713,27 @@ def build(notes: dict[int, str]) -> Presentation:
 
     # 12 — error analysis ---------------------------------------------------
     slide = new_slide(prs, 20, "Э3", "Э3: трудные фонемы и группы L1")
-    card(slide, 0.68, 1.50, 3.88, 3.95, fill=WHITE)
+    card(slide, 0.68, 1.50, 3.88, 3.15, fill=WHITE)
     txt(slide, 0.93, 1.68, 3.4, 0.32, "GOP  ·  худшие фонемы", size=13, bold=True, color=TEAL)
-    bullets(slide, 0.93, 2.16, 3.4, 2.8, [("AH — F1 0.002", 0), ("M — F1 0.026", 0), ("F — F1 0.051", 0)],
+    bullets(slide, 0.93, 2.16, 3.4, 2.2, [("AH — F1 0.002", 0), ("M — F1 0.026", 0), ("F — F1 0.051", 0)],
             size=17, spacing=9)
-    card(slide, 4.74, 1.50, 3.88, 3.95, fill=WHITE)
+    card(slide, 4.74, 1.50, 3.88, 3.15, fill=WHITE)
     txt(slide, 4.99, 1.68, 3.4, 0.32, "CTC100  ·  худшие фонемы", size=13, bold=True, color=BLUE)
-    bullets(slide, 4.99, 2.16, 3.4, 2.8, [("M — F1 0.097", 0), ("OY — F1 0.127", 0), ("IY — F1 0.164", 0)],
+    bullets(slide, 4.99, 2.16, 3.4, 2.2, [("M — F1 0.097", 0), ("OY — F1 0.127", 0), ("IY — F1 0.164", 0)],
             size=17, spacing=9)
-    card(slide, 8.80, 1.50, 3.84, 3.95, fill=WHITE)
+    card(slide, 8.80, 1.50, 3.84, 3.15, fill=WHITE)
     txt(slide, 9.05, 1.68, 3.4, 0.32, "ГРУППЫ L1", size=13, bold=True, color=AMBER)
-    bullets(slide, 9.05, 2.16, 3.35, 2.8, [
+    bullets(slide, 9.05, 2.16, 3.35, 2.2, [
         "Худшие результаты — на корейской и арабской группах L1.",
         "Лучший результат — на вьетнамской группе.",
         "Состав и объём групп различаются, поэтому рейтинг L1 — ориентир.",
     ], size=13.0, spacing=6)
-    txt(slide, 0.68, 5.62, 11.9, 0.35,
+    card(slide, 0.68, 4.88, 11.96, 1.45, fill=TEAL_PALE, border=None)
+    txt(slide, 0.94, 5.03, 11.3, 0.30, "ЧТО ЗНАЧИТ F1 ПО ФОНЕМЕ", size=11, bold=True, color=TEAL)
+    txt(slide, 0.94, 5.34, 11.42, 0.90,
+        "F1 по фонеме — качество детекции ошибок на всех появлениях этой фонемы: TP — ошибка найдена верно, FP — ложная тревога, FN — пропущенная ошибка. Precision = TP / (TP + FP), recall = TP / (TP + FN), F1 — их гармоническое среднее. Чем ниже F1, тем хуже модель находит ошибки с этой фонемой.",
+        size=11.7, color=INK)
+    txt(slide, 0.68, 6.56, 11.9, 0.32,
         "Полные матрицы «ожидали → прозвучало»: results/gop20_r2_error_analysis.json и results/ctc100_l2_error_analysis.json.",
         size=11.5, color=MUTED, align=PP_ALIGN.CENTER)
     slide.notes_slide.notes_text_frame.text = notes.get(20, "")
@@ -762,54 +767,57 @@ def build(notes: dict[int, str]) -> Presentation:
            y=5.74, fill=TEAL, size=13.0)
     slide.notes_slide.notes_text_frame.text = notes.get(21, "")
 
-    # 13 — limits / next ----------------------------------------------------
-    slide = new_slide(prs, 22, "ИТОГИ", "Ограничения и следующие шаги")
-    card(slide, 0.68, 1.50, 5.90, 3.85, fill=WHITE)
-    txt(slide, 0.94, 1.68, 5.3, 0.32, "ОГРАНИЧЕНИЯ", size=11, bold=True, color=ROSE)
-    bullets(slide, 0.94, 2.10, 5.35, 3.05, [
-        "Нет TIMIT; обучение с нуля, без предобученных моделей",
-        "L2-ARCTIC — 3 599 аннотированных фраз; std F1 ≈ 0.07–0.09",
-        "GOP не видит вставки; порог на 24 дикторах — риск переобучения",
-        "CTC-режим уже есть в Gradio; переключателя GOP/CTC в UI пока нет",
-        "CNN исключён; больше архитектур не проверялось",
-    ], size=13.2, spacing=5)
-    card(slide, 6.76, 1.50, 5.88, 3.85, fill=WHITE)
-    txt(slide, 7.02, 1.68, 5.3, 0.32, "ЧТО ДАЛЬШЕ", size=11, bold=True, color=TEAL)
-    bullets(slide, 7.02, 2.10, 5.35, 3.05, [
-        "Удобный переключатель GOP/CTC в UI",
-        "Калибровка порогов и эталонные аудиозаписи",
-        "Другие языки и больше аннотированных данных",
-        "Gradio-прототип уже умеет: эталонную цепочку, подробности, историю и сравнение попыток",
-    ], size=13.2, spacing=8)
-    banner(slide, "GOP — интерпретируемый запасной вариант; CTC — основной кандидат по F1.",
-           y=5.75, fill=TEAL, size=15)
+    # 22 — possible improvements ----------------------------------------------
+    slide = new_slide(prs, 22, "УЛУЧШЕНИЯ", "Возможные улучшения по итогам экспериментов")
+    txt(slide, 0.68, 1.35, 11.95, 0.45,
+        "Эксперименты показывают, где улучшения дают эффект, а где его нет. Приоритеты — по результатам Э4–Э9.",
+        size=14.0, color=INK)
+    improvements = [
+        ("01", "Выбирать модель по F1 на L2",
+         "dev PER улучшался с эпохами и слоями, но F1 не рос. Ранняя остановка и подбор гиперпараметров по CV F1.", TEAL),
+        ("02", "Развивать архитектуру, а не только признаки",
+         "FrameBiLSTM дал +0.032 F1, а признаки и контекст в Э7 эффекта не дали. Проверить более сильные контекстные модели и ансамбль с CTC.", BLUE),
+        ("03", "Улучшать диагностику GOP",
+         "Точность диагноза 0.0612; пер-фонемные пороги уже дали +0.023 F1. Калибровка score и комбинирование с CTC для вставок.", AMBER),
+        ("04", "Расширять данные и интерфейс",
+         "Больше данных и акцентов с проверкой по L1-CV; в Gradio — выбор GOP/CTC, эталонные аудиозаписи и сохранение истории.", ROSE),
+    ]
+    for i, (number, title, body, accent) in enumerate(improvements):
+        col = i % 2
+        row = i // 2
+        x = 0.68 + col * 6.06
+        y = 1.95 + row * 1.95
+        card(slide, x, y, 5.90, 1.80, fill=WHITE)
+        txt(slide, x + 0.22, y + 0.18, 0.55, 0.40, number, size=20, bold=True, color=accent)
+        txt(slide, x + 0.82, y + 0.20, 4.85, 0.40, title, size=15.0, bold=True, color=NAVY)
+        txt(slide, x + 0.22, y + 0.74, 5.45, 0.92, body, size=12.1, color=INK)
+    banner(slide, "Приоритет: CTC100 — основной кандидат по F1; GOP — интерпретируемый запасной вариант.",
+           y=5.95, fill=TEAL, size=14.2)
     slide.notes_slide.notes_text_frame.text = notes.get(22, "")
 
-    # 14 — demo / final -----------------------------------------------------
-    slide = new_slide(prs, 23, "ДЕМОНСТРАЦИЯ", "Демо и итоги")
-    card(slide, 0.68, 1.50, 6.05, 2.10, fill=NAVY, border=None)
-    txt(slide, 0.93, 1.65, 5.5, 0.26, "ЗАПУСК НА CPU", size=10.5, bold=True, color=c("8BD5D1"))
-    txt(slide, 0.93, 1.98, 5.58, 1.45,
+    # 23 — final -------------------------------------------------------------
+    slide = new_slide(prs, 23, "ФИНАЛ", "Итоги и демонстрация")
+    card(slide, 0.68, 1.50, 6.55, 1.92, fill=NAVY, border=None)
+    txt(slide, 0.93, 1.66, 5.9, 0.26, "ЗАПУСК НА CPU", size=10.5, bold=True, color=c("8BD5D1"))
+    txt(slide, 0.93, 2.02, 6.05, 1.20,
         "uv run python app/app.py \\\n  --checkpoint checkpoints/ctc100_l3_e8/epoch8.pt \\\n  --cmudict data/raw/cmudict.dict",
         size=10.7, color=WHITE, font="Consolas")
-    card(slide, 0.68, 3.82, 6.05, 2.05, fill=WHITE)
-    txt(slide, 0.93, 3.99, 5.5, 0.3, "В GRADIO-ПРОТОТИПЕ", size=11, bold=True, color=TEAL)
-    bullets(slide, 0.93, 4.35, 5.55, 1.35, [
+    card(slide, 0.68, 3.62, 6.55, 2.28, fill=WHITE)
+    txt(slide, 0.93, 3.80, 5.9, 0.30, "В GRADIO-ПРОТОТИПЕ", size=11, bold=True, color=TEAL)
+    bullets(slide, 0.93, 4.20, 5.95, 1.55, [
         "Показывает эталонную цепочку фонем и принимает запись с микрофона или из файла.",
         "Выводит оценки и диагноз по фонемам, хранит историю и сравнивает попытки.",
         "Автоматически включает режим CTC при выборе CTC-чекпойнта.",
-    ], size=12.3, spacing=3)
-    stat(slide, 8.88, 1.50, 3.74, 1.50, "0.3631", "лучший F1: CTC100 · 2 слоя · 3 эпохи · std 0.0938",
-         fill=TEAL_PALE, accent=TEAL, value_size=31, label_size=11.2)
-    stat(slide, 8.88, 3.18, 3.74, 1.45, "0.2880", "лучший GOP-вариант: FrameBiLSTM", fill=WHITE,
-         accent=AMBER, value_size=31, label_size=11.2)
-    card(slide, 8.88, 4.80, 3.74, 1.07, fill=NAVY, border=None)
-    txt(slide, 9.12, 4.94, 3.25, 0.79,
-        "GOP остаётся интерпретируемым запасным вариантом и текущим UI. CTC показывает лучший F1.",
-        size=12.2,
-        color=WHITE, bold=True)
-    txt(slide, 0.68, 6.28, 11.9, 0.55, "Спасибо!  Вопросы?", size=25, bold=True, color=NAVY,
-        align=PP_ALIGN.CENTER)
+    ], size=12.3, spacing=4)
+    stat(slide, 7.50, 1.50, 5.14, 1.92, "0.3631",
+         "лучший F1: CTC100 · 2 слоя · 3 эпохи · std 0.0938",
+         fill=TEAL_PALE, accent=TEAL, value_size=34, label_size=11.5)
+    stat(slide, 7.50, 3.62, 5.14, 1.20, "0.2880", "лучший GOP-вариант: FrameBiLSTM",
+         fill=WHITE, accent=AMBER, value_size=27, label_size=11.2)
+    card(slide, 7.50, 4.98, 5.14, 0.92, fill=TEAL_PALE, border=None)
+    txt(slide, 7.74, 5.08, 4.70, 0.72,
+        "GOP — интерпретируемый запасной вариант; CTC — основной кандидат по F1.",
+        size=12.4, bold=True, color=NAVY, anchor=MSO_ANCHOR.MIDDLE)
     slide.notes_slide.notes_text_frame.text = notes.get(23, "")
 
     return prs
