@@ -277,6 +277,17 @@ python scripts/make_presentation_demo.py
 ```
 
 Собирает `docs/presentation_demo.pptx` (24 слайда с заметками докладчика)
-по текущим числам и `docs/presentation.md`. Требуется `python-pptx`; сами
-материалы защиты (`docs/presentation.md`, `docs/presentation_demo.pptx`)
-остаются локальными и в git не входят.
+по текущим числам и `docs/presentation.md`, подставляя PNG-формулы из
+`docs/assets/formulas/`. Требуются `python-pptx` и `Pillow`; сами материалы
+защиты (`docs/presentation.md`, `docs/presentation_demo.pptx`) остаются
+локальными и в git не входят.
+
+## make_formula_images.py
+
+```bash
+.venv\Scripts\python.exe scripts/make_formula_images.py
+```
+
+Рендерит формулы для слайда «Что означают термины» в `docs/assets/formulas/`
+через matplotlib mathtext со шрифтом STIX. Запускать после изменения формул;
+PNG-файлы коммитятся вместе с генератором презентации.

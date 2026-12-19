@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -17,6 +18,7 @@ from pptx.util import Inches, Pt
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "presentation_demo.pptx"
 CHART_PER = ROOT / "results" / "learning_curves" / "plots" / "ctc_val_per.png"
+FORMULA_DIR = ROOT / "docs" / "assets" / "formulas"
 FONT = "Calibri"
 
 
@@ -215,6 +217,18 @@ def banner(slide, text, y=6.13, fill=TEAL, size=15):
         anchor=MSO_ANCHOR.MIDDLE)
 
 
+def formula_picture(slide, name, x, y, w, h):
+    path = FORMULA_DIR / f"{name}.png"
+    with Image.open(path) as image:
+        iw, ih = image.size
+    scale = min(w / iw, h / ih)
+    dw, dh = iw * scale, ih * scale
+    slide.shapes.add_picture(
+        str(path), Inches(x + (w - dw) / 2), Inches(y + (h - dh) / 2),
+        width=Inches(dw), height=Inches(dh),
+    )
+
+
 def stat(slide, x, y, w, h, value, label, *, fill=WHITE, accent=TEAL,
          value_size=25, label_size=11.5):
     card(slide, x, y, w, h, fill=fill)
@@ -374,38 +388,30 @@ def build(notes: dict[int, str]) -> Presentation:
     slide.notes_slide.notes_text_frame.text = notes.get(5, "")
 
     # 6 — features: terms and dimensions --------------------------------------
-    slide = new_slide(prs, 6, "ПРИЗНАКИ", "Что означают термины")
+    slide = new_slide(prs, 6, "ПРИЗНАКИ", "Что означают термины: формулы")
     terms = [
-        ("Кадр: окно 25 мс, шаг 10 мс",
-         "T = 1 + ⌊(N − 400) / 160⌋",
+        ("01_frame", "Кадр: окно 25 мс, шаг 10 мс",
          "400 отсчётов = 25 мс, 160 = 10 мс при 16 кГц; T — число кадров.", TEAL),
-        ("Мел-шкала и log-mel",
-         "mel(f) = 2595·log₁₀(1 + f / 700)\nL_t[m] = log(Σ_f H_m(f)·|X_t(f)|²)",
+        ("02_mel_logmel", "Мел-шкала и log-mel",
          "H_m — треугольный фильтр; 80 полос, логарифм мощности.", BLUE),
-        ("MFCC: DCT-II от log-mel",
-         "c_t[k] = a_k Σ_{m=0}^{79} L_t[m]·cos(πk(m + 0.5)/80)\nk = 0…12; a₀ = √(1/80), a_k>0 = √(2/80)",
+        ("03_mfcc", "MFCC: DCT-II от log-mel",
          "80 полос log-mel сжимаются до 13 коэффициентов.", AMBER),
-        ("Δ и ΔΔ: производные по времени",
-         "Δx_t = Σ_{w=1}^{2} w(x_{t+w} − x_{t−w}) / (2Σ_{w=1}^{2} w²)",
-         "ΔΔx_t — та же формула, применённая к Δx_t.", TEAL),
-        ("CMVN: нормировка по высказыванию",
-         "x̃_t = (x_t − μ) / (σ + ε)\nμ = (1/T)Σ_t x_t,  σ² = (1/T)Σ_t (x_t − μ)²",
+        ("04_delta", "Δ и ΔΔ: производные по времени",
+         "Окно ±2 кадра, веса 1 и 2; на краях берётся ближайший кадр.", TEAL),
+        ("05_cmvn", "CMVN: нормировка по высказыванию",
          "Для каждого признака отдельно, по всем кадрам фразы.", BLUE),
-        ("Контекст: окно соседних кадров",
-         "X_t = [x_{t−c}, …, x_t, …, x_{t+c}]\ndim X_t = D·(2c + 1)",
+        ("06_context", "Контекст: окно соседних кадров",
          "c = 2, D = 39 → 195 чисел; модель видит 5 кадров.", AMBER),
     ]
-    for i, (term, formula, note, accent) in enumerate(terms):
-        col = i % 2
-        row = i // 2
-        x = 0.68 + col * 6.06
-        y = 1.48 + row * 1.52
-        card(slide, x, y, 5.90, 1.38, fill=WHITE)
-        txt(slide, x + 0.22, y + 0.12, 5.48, 0.28, term, size=12.2, bold=True, color=accent)
-        txt(slide, x + 0.22, y + 0.40, 5.48, 0.56, formula, size=10.2, color=NAVY)
-        txt(slide, x + 0.22, y + 1.00, 5.48, 0.28, note, size=10.3, color=MUTED)
-    banner(slide, "Базовый вход GOP и CTC: 13 MFCC + 13 Δ + 13 ΔΔ = 39.  Вариант Э7: 80 log-mel + 80 Δ + 80 ΔΔ = 240.",
-           y=6.10, fill=NAVY, size=12.8)
+    for i, (image, term, note, accent) in enumerate(terms):
+        col = i % 3
+        row = i // 3
+        x = 0.68 + col * 4.04
+        y = 1.48 + row * 2.66
+        card(slide, x, y, 3.84, 2.46, fill=WHITE)
+        txt(slide, x + 0.18, y + 0.13, 3.48, 0.36, term, size=12.0, bold=True, color=accent)
+        formula_picture(slide, image, x + 0.18, y + 0.55, 3.48, 1.30)
+        txt(slide, x + 0.18, y + 1.96, 3.48, 0.40, note, size=10.0, color=MUTED)
     slide.notes_slide.notes_text_frame.text = notes.get(6, "")
 
     # 7 — GOP: architecture and training --------------------------------------
