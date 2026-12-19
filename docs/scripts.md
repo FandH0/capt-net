@@ -276,7 +276,7 @@ uv run python scripts/aggregate_results.py --results-dir results --out results/s
 python scripts/make_presentation_demo.py
 ```
 
-Собирает `docs/presentation_demo.pptx` (14 слайдов с заметками докладчика)
+Собирает `docs/presentation_demo.pptx` (19 слайдов с заметками докладчика)
 по текущим числам и `docs/presentation.md`. Требуется `python-pptx`; сами
 материалы защиты (`docs/presentation.md`, `docs/presentation_demo.pptx`)
 остаются локальными и в git не входят.
